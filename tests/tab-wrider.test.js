@@ -40,3 +40,31 @@ test("manifest minimal permissions", () => {
   assert.equal(m.chrome_url_overrides.newtab, "newtab.html");
   assert.ok(!/chatgpt|claude|gemini|grok/i.test(m.description));
 });
+test("popup deep links: dashboard bypass, settings, board", () => {
+  assert.deepEqual(TW.parseLaunchParams("?dashboard=1"), { forceDashboard: true, openSettings: false, board: null });
+  assert.deepEqual(TW.parseLaunchParams("?dashboard=1&settings=1"), { forceDashboard: true, openSettings: true, board: null });
+  assert.deepEqual(TW.parseLaunchParams("?board=2"), { forceDashboard: false, openSettings: false, board: 2 });
+  assert.deepEqual(TW.parseLaunchParams(""), { forceDashboard: false, openSettings: false, board: null });
+  assert.equal(TW.parseLaunchParams("?board=-1").board, null);
+  assert.equal(TW.dashboardPath(false), "newtab.html?dashboard=1");
+  assert.equal(TW.dashboardPath(true), "newtab.html?dashboard=1&settings=1");
+  /* bypass wins even in redirect mode, that tab only */
+  const s = { mode: "redirect", boards: [{ name: "Home", url: "homarr.local" }], activeBoard: 0 };
+  assert.equal(TW.decideLaunch(s, TW.parseLaunchParams("?dashboard=1").forceDashboard).action, "dashboard");
+});
+test("redirect toggle", () => {
+  assert.equal(TW.toggleRedirectMode({ mode: "redirect" }), "dashboard");
+  assert.equal(TW.toggleRedirectMode({ mode: "dashboard" }), "redirect");
+  assert.equal(TW.toggleRedirectMode({}), "redirect");
+});
+test("manifest action popup + version", () => {
+  const m = require("../manifest.json");
+  assert.equal(m.action.default_popup, "popup.html");
+  assert.equal(m.version, "1.0.1");
+});
+test("settings is an overlay, not below-fold section", () => {
+  const html = require("node:fs").readFileSync(__dirname + "/../newtab.html", "utf8");
+  assert.match(html, /id="settingsOverlay"/);
+  assert.match(html, /role="dialog" aria-modal="true"/);
+  assert.ok(html.indexOf('id="settings"') > html.indexOf("</main>"), "settings outside main flow");
+});

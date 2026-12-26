@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tab Wrider</title>
+<link rel="stylesheet" href="popup.css"></head>
+<body>
+<header>
+  <span class="wrider-scanner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <div class="brand">Tab <span>Wrider</span></div>
+</header>
+<p id="status" class="muted" aria-live="polite">Loading…</p>
+<button id="openDash" class="primary">Open dashboard</button>
+<p class="hint muted">Default page, no redirect — this tab only.</p>
+<h2>Boards</h2>
+<div id="boardList"></div>
+<button id="toggleRedirect"></button>
+<button id="openSettings">⚙ Settings</button>
+<footer class="muted"><a href="https://wrider.dev" target="_blank" rel="noreferrer">wrider.dev</a></footer>
+<script src="shared.js"></script><script src="popup.js"></script>
+</body></html>

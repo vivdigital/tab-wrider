@@ -70,7 +70,24 @@
     if (/^https?:\/\//i.test(q) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) return normalizeUrl(q);
     return "https://www.google.com/search?q=" + encodeURIComponent(q);
   }
-  const api = { SERVICES, DEFAULTS, normalizeUrl, activeBoardUrl, decideLaunch, probeOutcome, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl };
+  /* Popup -> dashboard deep links. ?dashboard bypasses redirect once (that tab
+     only); ?settings also opens the settings overlay; ?board=N probes board N. */
+  function parseLaunchParams(search) {
+    const q = new URLSearchParams(String(search || "").replace(/^\?/, ""));
+    const board = q.has("board") ? Number(q.get("board")) : null;
+    return {
+      forceDashboard: q.has("dashboard") || q.has("settings"),
+      openSettings: q.has("settings"),
+      board: Number.isInteger(board) && board >= 0 ? board : null
+    };
+  }
+  function dashboardPath(openSettings) {
+    return "newtab.html?dashboard=1" + (openSettings ? "&settings=1" : "");
+  }
+  function toggleRedirectMode(s) {
+    return (s && s.mode) === "redirect" ? "dashboard" : "redirect";
+  }
+  const api = { SERVICES, DEFAULTS, normalizeUrl, activeBoardUrl, decideLaunch, probeOutcome, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TabWrider = api;
 })(typeof self !== "undefined" ? self : this);

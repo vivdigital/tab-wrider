@@ -21,7 +21,7 @@
     <div class="lockup"><span class="wrider-scanner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <div class="brand">Tab <span>Wrider</span></div></div>
     <nav id="boardSwitcher" aria-label="Boards"></nav>
-    <button id="settingsBtn" aria-label="Settings">⚙</button>
+    <button id="settingsBtn" aria-label="Settings" aria-haspopup="dialog">⚙ Settings</button>
   </header>
 
   <div id="clock"></div><div id="date" class="muted"></div>
@@ -48,8 +48,12 @@
     <section class="card"><h2>Wrider family</h2><div id="familyWidget" class="muted">Dark · Deal · Phone · QR · Clip — <a href="https://wrider.dev">wrider.dev</a></div></section>
   </div>
 
-  <section id="settings" class="card" hidden>
-    <h2>Settings</h2>
+  <footer class="muted">Local only · no account · <a href="https://wrider.dev">wrider.dev</a></footer>
+</main>
+<div id="settingsOverlay" hidden>
+  <div id="settingsBackdrop"></div>
+  <section id="settings" class="card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settingsHead"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" aria-label="Close settings">✕</button></div>
     <label>Mode <select id="modeSel"><option value="dashboard">Dashboard</option><option value="redirect">Redirect to board</option></select></label>
     <h3>Boards</h3><div id="boardRows"></div>
     <button id="addBoard">+ Add board</button>
@@ -57,8 +61,7 @@
     <label>Default service <select id="defaultServiceSel"></select></label>
     <div class="row"><button id="saveSettings" class="primary">Save</button></div>
   </section>
-  <footer class="muted">Local only · no account · <a href="https://wrider.dev">wrider.dev</a></footer>
-</main>
+</div>
 <div id="toast" hidden></div>
 <script src="shared.js"></script><script src="newtab.js"></script>
 </body></html>

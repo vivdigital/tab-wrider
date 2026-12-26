@@ -41,3 +41,15 @@ textarea{resize:vertical;margin-top:6px}
 a{color:#ff8080}label{display:block;margin:12px 0}
 .boardRow,.serviceRow{display:flex;gap:10px;margin:8px 0}.boardRow input{flex:1}
 footer{margin-top:8px}
+
+/* Settings overlay: always in view, never below the fold */
+#settingsOverlay{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center}
+#settingsOverlay[hidden]{display:none}
+#settingsBackdrop{position:absolute;inset:0;background:rgba(0,0,0,.66)}
+#settings{position:relative;width:min(640px,92vw);max-height:90vh;overflow:auto;margin:0;box-shadow:0 24px 64px rgba(0,0,0,.6);animation:settings-in .16s ease-out}
+@keyframes settings-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#settings{animation:none}}
+.settingsHead{display:flex;align-items:center;justify-content:space-between}
+.settingsHead h2{margin:0}
+#closeSettings{padding:6px 12px}
+body.settings-open{overflow:hidden}

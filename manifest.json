@@ -1,1 +1,46 @@
-{"background":{"service_worker":"background.js"},"chrome_url_overrides":{"newtab":"newtab.html"},"commands":{"board-1":{"description":"Switch to board 1","suggested_key":{"default":"Alt+Shift+1"}},"board-2":{"description":"Switch to board 2","suggested_key":{"default":"Alt+Shift+2"}},"board-3":{"description":"Switch to board 3","suggested_key":{"default":"Alt+Shift+3"}}},"description":"Your page, your boards, your AIs, your deals — one new tab, local and free. Redirect to your own homepage or use the built-in dashboard.","icons":{"128":"icons/icon128.png","16":"icons/icon16.png","32":"icons/icon32.png","48":"icons/icon48.png"},"manifest_version":3,"name":"Tab Wrider","permissions":["storage","clipboardWrite"],"version":"1.0.0"}
+{
+  "background": {
+    "service_worker": "background.js"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "commands": {
+    "board-1": {
+      "description": "Switch to board 1",
+      "suggested_key": {
+        "default": "Alt+Shift+1"
+      }
+    },
+    "board-2": {
+      "description": "Switch to board 2",
+      "suggested_key": {
+        "default": "Alt+Shift+2"
+      }
+    },
+    "board-3": {
+      "description": "Switch to board 3",
+      "suggested_key": {
+        "default": "Alt+Shift+3"
+      }
+    }
+  },
+  "description": "Your page, your boards, your AIs, your deals \u2014 one new tab, local and free. Redirect to your own homepage or use the built-in dashboard.",
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "Tab Wrider",
+  "permissions": [
+    "storage",
+    "clipboardWrite"
+  ],
+  "version": "1.0.1",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Tab Wrider"
+  }
+}

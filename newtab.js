@@ -23,14 +23,21 @@ async function probe(url, timeoutMs = 2500) {
 
 async function boot() {
   const got = await store.load();
-  const forceDash = new URLSearchParams(location.search).has("dashboard");
-  const decision = TW.decideLaunch(S, forceDash);
+  const params = TW.parseLaunchParams(location.search);
+  if (params.board !== null && S.boards[params.board]) {
+    S.activeBoard = params.board; await store.save();
+    const url = TW.activeBoardUrl(S);
+    if (url && await probe(url)) { location.replace(url); return; }
+    if (url) { showFallback(url); return; }
+  }
+  const decision = TW.decideLaunch(S, params.forceDashboard);
   if (decision.action === "probe") {
     const ok = await probe(decision.url);
     if (TW.probeOutcome(ok) === "redirect") { location.replace(decision.url); return; }
     showFallback(decision.url); return;
   }
   showDashboard(got);
+  if (params.openSettings) openSettings();
 }
 
 function showFallback(url) {
@@ -172,8 +179,35 @@ document.addEventListener("keydown", e => {
   }
 });
 
-/* Settings */
-$("settingsBtn").onclick = () => { $("settings").hidden = !$("settings").hidden; renderSettings(); };
+/* Settings overlay: modal, in view immediately, Esc/backdrop close, focus trapped */
+let lastFocus = null;
+function openSettings() {
+  renderSettings();
+  lastFocus = document.activeElement;
+  $("settingsOverlay").hidden = false;
+  document.body.classList.add("settings-open");
+  const first = $("settings").querySelector("select,input,button");
+  if (first) first.focus();
+}
+function closeSettings() {
+  $("settingsOverlay").hidden = true;
+  document.body.classList.remove("settings-open");
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+$("settingsBtn").onclick = openSettings;
+$("closeSettings").onclick = closeSettings;
+$("settingsBackdrop").onclick = closeSettings;
+document.addEventListener("keydown", e => {
+  if ($("settingsOverlay").hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); closeSettings(); return; }
+  if (e.key !== "Tab") return;
+  const focusables = [...$("settings").querySelectorAll("button,input,select,textarea,a[href]")]
+    .filter(el => !el.disabled && el.offsetParent !== null);
+  if (!focusables.length) return;
+  const first = focusables[0], last = focusables[focusables.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 function renderSettings() {
   $("modeSel").value = S.mode;
   const rows = $("boardRows"); rows.innerHTML = "";
@@ -205,7 +239,7 @@ $("addBoard").onclick = () => { S.boards.push({ name: "Board " + (S.boards.lengt
 $("saveSettings").onclick = async () => {
   S.mode = $("modeSel").value; S.defaultService = $("defaultServiceSel").value;
   if (!S.services.includes(S.defaultService)) S.services.push(S.defaultService);
-  await store.save(); renderBoards(); renderServices(); toast("Settings saved");
+  await store.save(); renderBoards(); renderServices(); closeSettings(); toast("Settings saved");
 };
 
 boot();
