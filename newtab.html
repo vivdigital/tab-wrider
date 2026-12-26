@@ -26,13 +26,13 @@
 
   <div id="clock"></div><div id="date" class="muted"></div>
 
-  <form id="searchForm"><input id="searchInput" placeholder="Search the web or type a URL" autocomplete="off"></form>
+  <form id="searchForm"><input id="searchInput" placeholder="Search the web or type a URL" autocomplete="off" aria-label="Search the web or type a URL"><button id="searchGo" type="submit" class="primary">Go</button></form>
   <div id="links" class="links"></div>
 
   <section class="card" id="launcher">
     <h2>Ask an AI</h2>
     <div id="serviceButtons" class="row" role="group" aria-label="AI service"></div>
-    <textarea id="promptInput" rows="3" placeholder="Type a prompt…  / recalls a saved prompt"></textarea>
+    <textarea id="promptInput" rows="1" placeholder="Type a prompt…  / recalls a saved prompt"></textarea>
     <div id="promptMatches"></div>
     <div class="row">
       <button id="launchBtn" class="primary">Launch</button>
@@ -48,7 +48,6 @@
     <section class="card"><h2>Wrider family</h2><div id="familyWidget" class="muted">Dark · Deal · Phone · QR · Clip — <a href="https://wrider.dev">wrider.dev</a></div></section>
   </div>
 
-  <footer class="muted">Local only · no account · <a href="https://wrider.dev">wrider.dev</a></footer>
 </main>
 <div id="settingsOverlay" hidden>
   <div id="settingsBackdrop"></div>
@@ -60,6 +59,7 @@
     <h3>AI services (order = button order)</h3><div id="serviceRows"></div>
     <label>Default service <select id="defaultServiceSel"></select></label>
     <div class="row"><button id="saveSettings" class="primary">Save</button></div>
+    <p class="muted chromeFooterHint">See a “Tab Wrider” bar at the very bottom of the new tab? That bar is added by Chrome itself (since Chrome 138) under every extension new-tab page — extensions can’t remove it. To hide it: right-click the bar and choose “Hide footer”, or click Customize Chrome → Footer → turn off “Show footer on New Tab page”. Local only · no account · <a href="https://wrider.dev">wrider.dev</a></p>
   </section>
 </div>
 <div id="toast" hidden></div>

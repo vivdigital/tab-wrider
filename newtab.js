@@ -12,6 +12,11 @@ const store = {
   },
   save() { return chrome.storage.local.set({ tabWrider: S }); }
 };
+function growPrompt() {
+  const el = $("promptInput");
+  el.style.height = "auto";
+  el.style.height = Math.min(el.scrollHeight, 168) + "px";
+}
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; setTimeout(() => t.hidden = true, 3200); }
 
 async function probe(url, timeoutMs = 2500) {
@@ -72,6 +77,7 @@ function showDashboard(got) {
     chrome.storage.local.remove("clipWriderHandoff");
     toast("Clip loaded — pick an AI and launch");
   }
+  growPrompt();
   $("promptInput").focus();
 }
 
@@ -146,11 +152,12 @@ async function launch() {
 
 /* Saved prompts: / recall, Tab through {{blanks}} */
 $("promptInput").addEventListener("input", e => {
+  growPrompt();
   const v = e.target.value; const box = $("promptMatches"); box.innerHTML = "";
   if (!v.startsWith("/")) return;
   TW.matchSavedPrompts(S.savedPrompts, v).forEach(p => {
     const btn = document.createElement("button"); btn.textContent = "/" + p.name;
-    btn.onclick = () => { e.target.value = p.template; box.innerHTML = ""; e.target.focus(); selectNextBlank(e.target); };
+    btn.onclick = () => { e.target.value = p.template; growPrompt(); box.innerHTML = ""; e.target.focus(); selectNextBlank(e.target); };
     box.appendChild(btn);
   });
 });

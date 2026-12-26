@@ -60,11 +60,22 @@ test("redirect toggle", () => {
 test("manifest action popup + version", () => {
   const m = require("../manifest.json");
   assert.equal(m.action.default_popup, "popup.html");
-  assert.equal(m.version, "1.0.1");
+  assert.equal(m.version, "1.0.2");
 });
 test("settings is an overlay, not below-fold section", () => {
   const html = require("node:fs").readFileSync(__dirname + "/../newtab.html", "utf8");
   assert.match(html, /id="settingsOverlay"/);
   assert.match(html, /role="dialog" aria-modal="true"/);
   assert.ok(html.indexOf('id="settings"') > html.indexOf("</main>"), "settings outside main flow");
+});
+
+test("1.0.2: Go button, single-line prompt, no page footer", () => {
+  const fs = require("node:fs");
+  const html = fs.readFileSync(__dirname + "/../newtab.html", "utf8");
+  const js = fs.readFileSync(__dirname + "/../newtab.js", "utf8");
+  assert.match(html, /<button id="searchGo" type="submit" class="primary">Go<\/button>/);
+  assert.match(html, /<textarea id="promptInput" rows="1"/);
+  assert.ok(!html.includes("<footer"), "own footer removed; bottom bar is Chrome's");
+  assert.match(html, /Show footer on New Tab page/, "Chrome-footer hide hint in Settings");
+  assert.match(js, /function growPrompt\(\)/, "prompt auto-grows from one line");
 });
