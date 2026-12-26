@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tab Wrider</title>
+<link rel="stylesheet" href="newtab.css"></head>
+<body>
+<div id="boot" aria-hidden="true"></div>
+
+<section id="fallback" hidden>
+  <div class="lockup"><span class="wrider-scanner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+  <div class="brand">Tab <span>Wrider</span></div></div>
+  <h1 id="fallbackTitle">Board unreachable</h1>
+  <p id="fallbackText" class="muted"></p>
+  <div class="row">
+    <button id="retryBtn" class="primary">Retry</button>
+    <span id="altBoards"></span>
+    <button id="openDashBtn">Open dashboard</button>
+  </div>
+</section>
+
+<main id="dashboard" hidden>
+  <header>
+    <div class="lockup"><span class="wrider-scanner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <div class="brand">Tab <span>Wrider</span></div></div>
+    <nav id="boardSwitcher" aria-label="Boards"></nav>
+    <button id="settingsBtn" aria-label="Settings">⚙</button>
+  </header>
+
+  <div id="clock"></div><div id="date" class="muted"></div>
+
+  <form id="searchForm"><input id="searchInput" placeholder="Search the web or type a URL" autocomplete="off"></form>
+  <div id="links" class="links"></div>
+
+  <section class="card" id="launcher">
+    <h2>Ask an AI</h2>
+    <div id="serviceButtons" class="row" role="group" aria-label="AI service"></div>
+    <textarea id="promptInput" rows="3" placeholder="Type a prompt…  / recalls a saved prompt"></textarea>
+    <div id="promptMatches"></div>
+    <div class="row">
+      <button id="launchBtn" class="primary">Launch</button>
+      <button id="savePromptBtn">Save prompt</button>
+      <span class="muted">Enter launches · Shift+Enter newline</span>
+    </div>
+    <div id="recentWrap"><h3>Recent chats <button id="clearRecent" class="small">Clear all</button></h3>
+    <div id="recentChats" class="recent"></div></div>
+  </section>
+
+  <div class="grid">
+    <section class="card"><h2>Deal Wrider alerts</h2><div id="dealWidget" class="muted">No alerts yet. Install Deal Wrider to watch prices, restocks, and openings.</div></section>
+    <section class="card"><h2>Wrider family</h2><div id="familyWidget" class="muted">Dark · Deal · Phone · QR · Clip — <a href="https://wrider.dev">wrider.dev</a></div></section>
+  </div>
+
+  <section id="settings" class="card" hidden>
+    <h2>Settings</h2>
+    <label>Mode <select id="modeSel"><option value="dashboard">Dashboard</option><option value="redirect">Redirect to board</option></select></label>
+    <h3>Boards</h3><div id="boardRows"></div>
+    <button id="addBoard">+ Add board</button>
+    <h3>AI services (order = button order)</h3><div id="serviceRows"></div>
+    <label>Default service <select id="defaultServiceSel"></select></label>
+    <div class="row"><button id="saveSettings" class="primary">Save</button></div>
+  </section>
+  <footer class="muted">Local only · no account · <a href="https://wrider.dev">wrider.dev</a></footer>
+</main>
+<div id="toast" hidden></div>
+<script src="shared.js"></script><script src="newtab.js"></script>
+</body></html>
