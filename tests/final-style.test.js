@@ -16,7 +16,7 @@ function walk(dir, out = []) {
   return out;
 }
 test('no third-party car-brand names anywhere in the repository', () => {
-  const banned = new RegExp(['k' + 'itt', 'knight' + '.?' + 'rider'].join('|'), 'i');
+  const banned = new RegExp(['k' + 'itt', 'kn' + 'ight' + '.?' + 'rider'].join('|'), 'i');
   const hits = walk(ROOT).filter(f => banned.test(fs.readFileSync(f).toString('latin1'))).map(f => path.relative(ROOT, f));
   assert.deepStrictEqual(hits, []);
 });
