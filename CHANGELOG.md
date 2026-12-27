@@ -1,4 +1,6 @@
 # Changelog
+## 1.1.2 — 2026-12-26
+Replaced the interim icons with the official Tab Wrider icon set: the dark-tile badge at 48px and 128px, and the full-bleed toolbar icons at 16px and 32px. No behavior or permission changes.
 ## 1.1.1 — 2026-12-26
 Forge review and QA. Added the missing icon files the manifest pointed to (interim family-style icons until the official Tab Wrider icons are ready), so Chrome can load the extension. Corrupt or partial saved settings no longer blank the new-tab page. Recent-chat chips and other navigations only open http/https addresses, and board/shortcut URLs reject non-web schemes such as javascript:. Settings edits are a draft: Esc, the backdrop, ✕, or Cancel discards unsaved changes; boards can be removed; invalid board URLs show an inline error. In-page Alt+Shift+1/2/3 works on layouts where Shift changes the digit key. Shortcut favicons try /favicon.svg, /favicon.png, and /apple-touch-icon.png before the letter tile. The toolbar popup re-reads saved settings before toggling redirect. Restyled to the Wrider Family Style Guide: Neutral Obsidian surfaces, 8px Machined Soft-Square controls, 4px crimson checkboxes, muted crimson CTA states, and the #e62932 scanner LED. Added CI, packaging tools, and the shared spec/PR/issue templates.
 ## 1.1.0 — 2026-12-26

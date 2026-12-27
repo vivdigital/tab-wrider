@@ -33,6 +33,8 @@ Every change must follow the Wrider Family Style Guide:
 
 ## Current Spec
 
+**v1.1.2** — Official Tab Wrider icons replace the interim set (dark-tile badge at 48/128, full-bleed toolbar icons at 16/32). No behavior changes.
+
 **v1.1.1** — Forge review, QA, and Wrider Family Style Guide pass on top of 1.1.0 (PR #1: settings overlay, toolbar popup, Go button, editable shortcuts, favicons, frecency).
 
 Tab Wrider replaces Chrome's new-tab page. Dashboard mode shows a clock, web/URL search, editable shortcut chips with site favicons (manual or most-used order from local click counts), an AI launcher (Grok, ChatGPT, Claude, Gemini) with saved prompts and a recent-chats strip, and Wrider family widgets. Redirect mode sends each new tab to the active board (for example a self-hosted Homarr dashboard) and shows a styled fallback when the board is unreachable. The toolbar popup opens the dashboard without redirect, opens any board, deep-links to Settings, and toggles redirect. `Alt+Shift+1/2/3` switch boards. Everything is stored locally (`storage`, `clipboardWrite` only).
@@ -50,5 +52,5 @@ v1.1.1 changes:
 
 ## Open Items
 
-- [ ] Replace the interim icons with Lumen's official Tab Wrider hardware badge (48/128) and full-bleed toolbar icons (16/32).
+- [x] Replace the interim icons with Lumen's official Tab Wrider hardware badge (48/128) and full-bleed toolbar icons (16/32). Done in v1.1.2.
 - [ ] Optional: board probe uses `no-cors` fetch, so a server that responds with an error page still counts as reachable.
