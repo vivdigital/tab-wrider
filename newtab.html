@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Tab Wrider</title>
-<link rel="stylesheet" href="newtab.css"></head>
+<link rel="icon" href="icons/icon32.png" type="image/png"><link rel="stylesheet" href="newtab.css"></head>
 <body>
 <div id="boot" aria-hidden="true"></div>
 
@@ -21,18 +21,18 @@
     <div class="lockup"><span class="wrider-scanner" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
     <div class="brand">Tab <span>Wrider</span></div></div>
     <nav id="boardSwitcher" aria-label="Boards"></nav>
-    <button id="settingsBtn" aria-label="Settings">⚙</button>
+    <button id="settingsBtn" aria-label="Settings" aria-haspopup="dialog">⚙ Settings</button>
   </header>
 
   <div id="clock"></div><div id="date" class="muted"></div>
 
-  <form id="searchForm"><input id="searchInput" placeholder="Search the web or type a URL" autocomplete="off"></form>
+  <form id="searchForm"><input id="searchInput" placeholder="Search the web or type a URL" autocomplete="off" aria-label="Search the web or type a URL"><button id="searchGo" type="submit" class="primary">Go</button></form>
   <div id="links" class="links"></div>
 
   <section class="card" id="launcher">
     <h2>Ask an AI</h2>
     <div id="serviceButtons" class="row" role="group" aria-label="AI service"></div>
-    <textarea id="promptInput" rows="3" placeholder="Type a prompt…  / recalls a saved prompt"></textarea>
+    <textarea id="promptInput" rows="1" placeholder="Type a prompt…  / recalls a saved prompt"></textarea>
     <div id="promptMatches"></div>
     <div class="row">
       <button id="launchBtn" class="primary">Launch</button>
@@ -43,22 +43,32 @@
     <div id="recentChats" class="recent"></div></div>
   </section>
 
-  <div class="grid">
-    <section class="card"><h2>Deal Wrider alerts</h2><div id="dealWidget" class="muted">No alerts yet. Install Deal Wrider to watch prices, restocks, and openings.</div></section>
-    <section class="card"><h2>Wrider family</h2><div id="familyWidget" class="muted">Dark · Deal · Phone · QR · Clip — <a href="https://wrider.dev">wrider.dev</a></div></section>
+  <div class="grid" id="widgetGrid" hidden>
+    <section class="card" id="dealCard"><h2>Deal Wrider alerts</h2><div id="dealWidget" class="muted"></div></section>
+    <section class="card" id="familyCard"><h2>Wrider family</h2><div id="familyWidget" class="muted">Dark · Deal · Phone · QR · Clip · Tab — <a href="https://wrider.dev">wrider.dev</a></div></section>
   </div>
+  <p id="familyStrip" class="muted familyStrip">Wrider family: Dark · Deal · Phone · QR · Clip · Tab — <a href="https://wrider.dev">wrider.dev</a></p>
 
-  <section id="settings" class="card" hidden>
-    <h2>Settings</h2>
+</main>
+<div id="settingsOverlay" hidden>
+  <div id="settingsBackdrop"></div>
+  <section id="settings" class="card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settingsHead"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" aria-label="Close settings">✕</button></div>
     <label>Mode <select id="modeSel"><option value="dashboard">Dashboard</option><option value="redirect">Redirect to board</option></select></label>
     <h3>Boards</h3><div id="boardRows"></div>
     <button id="addBoard">+ Add board</button>
+    <h3>Shortcuts</h3>
+    <label>Order <select id="shortcutSortSel"><option value="manual">Manual order</option><option value="most-used">Most used first</option></select></label>
+    <div id="shortcutRows"></div>
+    <button id="addShortcut">+ Add shortcut</button>
+    <p class="muted shortcutHint">Icons load from each site's own favicon. “Most used” counts only clicks made through Tab Wrider, stored locally — no browsing history is read.</p>
     <h3>AI services (order = button order)</h3><div id="serviceRows"></div>
     <label>Default service <select id="defaultServiceSel"></select></label>
-    <div class="row"><button id="saveSettings" class="primary">Save</button></div>
+    <p id="settingsError" class="settingsError" role="alert" hidden></p>
+    <div class="row"><button id="saveSettings" class="primary">Save</button><button id="cancelSettings" type="button">Cancel</button></div>
+    <p class="muted chromeFooterHint">See a “Tab Wrider” bar at the very bottom of the new tab? That bar is added by Chrome itself (since Chrome 138) under every extension new-tab page — extensions can’t remove it. To hide it: right-click the bar and choose “Hide footer”, or click Customize Chrome → Footer → turn off “Show footer on New Tab page”. Local only · no account · <a href="https://wrider.dev">wrider.dev</a></p>
   </section>
-  <footer class="muted">Local only · no account · <a href="https://wrider.dev">wrider.dev</a></footer>
-</main>
+</div>
 <div id="toast" hidden></div>
 <script src="shared.js"></script><script src="newtab.js"></script>
 </body></html>

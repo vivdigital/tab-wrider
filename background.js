@@ -1,11 +1,17 @@
 "use strict";
 /* Board switching shortcuts: set active board, open a new tab (which redirects). */
 chrome.commands.onCommand.addListener(async (command) => {
-  const n = Number(command.replace("board-", "")) - 1;
-  const got = await chrome.storage.local.get("tabWrider");
-  const s = got.tabWrider || {};
-  if (!Array.isArray(s.boards) || !s.boards[n]) return;
-  s.activeBoard = n;
-  await chrome.storage.local.set({ tabWrider: s });
-  chrome.tabs.create({});
+  const m = /^board-([1-9]\d*)$/.exec(String(command || ""));
+  if (!m) return;
+  const n = Number(m[1]) - 1;
+  try {
+    const got = await chrome.storage.local.get("tabWrider");
+    const s = got.tabWrider && typeof got.tabWrider === "object" ? { ...got.tabWrider } : {};
+    if (!Array.isArray(s.boards) || !s.boards[n]) return;
+    s.activeBoard = n;
+    await chrome.storage.local.set({ tabWrider: s });
+    await chrome.tabs.create({});
+  } catch (err) {
+    console.error("Tab Wrider board shortcut failed", err);
+  }
 });
