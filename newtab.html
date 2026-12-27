@@ -55,6 +55,8 @@
   <section id="settings" class="card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="settingsHead"><h2 id="settingsTitle">Settings</h2><button id="closeSettings" aria-label="Close settings">✕</button></div>
     <label>Mode <select id="modeSel"><option value="dashboard">Dashboard</option><option value="redirect">Redirect to board</option></select></label>
+    <label class="toggleRow"><input type="checkbox" id="focusOmniboxToggle" role="switch"> <span>Keep focus in the address bar on redirect</span></label>
+    <p class="muted shortcutHint">Redirect mode only. When on, a new tab opens your board through Chrome’s tab update instead of a redirect inside the page, so the cursor stays in the address bar and you can type a new address right away (checked in Chrome 157 with http and https boards). Chrome controls address-bar focus, so this can vary by Chrome version. Off keeps the previous behavior.</p>
     <h3>Boards</h3><div id="boardRows"></div>
     <button id="addBoard">+ Add board</button>
     <h3>Shortcuts</h3>
@@ -70,5 +72,5 @@
   </section>
 </div>
 <div id="toast" hidden></div>
-<script src="shared.js"></script><script src="newtab.js"></script>
+<script src="shared.js"></script><script src="review-prompt.js"></script><script src="newtab.js"></script>
 </body></html>
