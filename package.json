@@ -1,8 +1,10 @@
 {
   "name": "tab-wrider",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "scripts": {
-    "test": "node --test tests/tab-wrider.test.js"
+    "test": "node --test tests/*.test.js",
+    "validate": "python3 tools/validate_extension.py",
+    "pack": "python3 tools/pack.py"
   }
 }

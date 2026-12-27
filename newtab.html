@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Tab Wrider</title>
-<link rel="stylesheet" href="newtab.css"></head>
+<link rel="icon" href="icons/icon32.png" type="image/png"><link rel="stylesheet" href="newtab.css"></head>
 <body>
 <div id="boot" aria-hidden="true"></div>
 
@@ -64,7 +64,8 @@
     <p class="muted shortcutHint">Icons load from each site's own favicon. “Most used” counts only clicks made through Tab Wrider, stored locally — no browsing history is read.</p>
     <h3>AI services (order = button order)</h3><div id="serviceRows"></div>
     <label>Default service <select id="defaultServiceSel"></select></label>
-    <div class="row"><button id="saveSettings" class="primary">Save</button></div>
+    <p id="settingsError" class="settingsError" role="alert" hidden></p>
+    <div class="row"><button id="saveSettings" class="primary">Save</button><button id="cancelSettings" type="button">Cancel</button></div>
     <p class="muted chromeFooterHint">See a “Tab Wrider” bar at the very bottom of the new tab? That bar is added by Chrome itself (since Chrome 138) under every extension new-tab page — extensions can’t remove it. To hide it: right-click the bar and choose “Hide footer”, or click Customize Chrome → Footer → turn off “Show footer on New Tab page”. Local only · no account · <a href="https://wrider.dev">wrider.dev</a></p>
   </section>
 </div>

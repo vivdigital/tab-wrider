@@ -5,7 +5,7 @@ let S = structuredClone(TW.DEFAULTS);
 
 async function load() {
   const got = await chrome.storage.local.get("tabWrider");
-  if (got.tabWrider) S = { ...structuredClone(TW.DEFAULTS), ...got.tabWrider };
+  if (got.tabWrider) S = TW.normalizeState(got.tabWrider);
 }
 function save() { return chrome.storage.local.set({ tabWrider: S }); }
 function openTab(path) {
@@ -44,9 +44,14 @@ function render() {
 $("openDash").onclick = () => openTab(TW.dashboardPath(false));
 $("openSettings").onclick = () => openTab(TW.dashboardPath(true));
 $("toggleRedirect").onclick = async () => {
+  /* Re-read before writing so a change saved by a new-tab page meanwhile is not overwritten. */
+  await load();
   S.mode = TW.toggleRedirectMode(S);
   await save();
   render();
 };
+if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.tabWrider) { S = TW.normalizeState(changes.tabWrider.newValue); render(); }
+});
 
-load().then(render);
+load().then(render).catch(() => { $("status").textContent = "Could not load settings"; });

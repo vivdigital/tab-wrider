@@ -60,7 +60,7 @@ test("redirect toggle", () => {
 test("manifest action popup + version", () => {
   const m = require("../manifest.json");
   assert.equal(m.action.default_popup, "popup.html");
-  assert.equal(m.version, "1.1.0");
+  assert.equal(m.version, "1.1.1");
 });
 test("settings is an overlay, not below-fold section", () => {
   const html = require("node:fs").readFileSync(__dirname + "/../newtab.html", "utf8");
@@ -143,7 +143,7 @@ test("1.1.0 settings shortcut editor + widget ids in HTML/JS", () => {
   for (const id of ["shortcutRows", "addShortcut", "shortcutSortSel", "widgetGrid", "dealCard", "familyCard", "familyStrip"])
     assert.ok(html.includes(`id="${id}"`), id + " in html");
   assert.match(html, /Most used first/);
-  assert.match(js, /TW\.faviconUrl/, "favicon per chip");
+  assert.match(js, /TW\.favicon(Url|Candidates)/, "favicon per chip");
   assert.match(js, /favFallback/, "letter tile fallback");
   assert.match(js, /recordShortcutClick/, "local click tracking");
   assert.ok(!/history/.test(JSON.stringify(require("../manifest.json").permissions)), "no history permission");

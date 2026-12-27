@@ -25,7 +25,7 @@
       }
     }
   },
-  "description": "Your page, your boards, your AIs, your deals \u2014 one new tab, local and free. Redirect to your own homepage or use the built-in dashboard.",
+  "description": "Your page, your boards, your AIs, your deals — one new tab, local and free. Redirect to your own homepage or use the built-in dashboard.",
   "icons": {
     "128": "icons/icon128.png",
     "16": "icons/icon16.png",
@@ -38,7 +38,7 @@
     "storage",
     "clipboardWrite"
   ],
-  "version": "1.1.0",
+  "version": "1.1.1",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Tab Wrider"

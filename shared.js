@@ -23,11 +23,32 @@
     savedPrompts: [],
     recentChats: []
   };
+  const NON_WEB_SCHEMES = new Set(["javascript", "data", "file", "about", "chrome", "chrome-extension", "edge",
+    "brave", "blob", "filesystem", "view-source", "mailto", "tel", "ftp", "ws", "wss", "intent", "moz-extension"]);
   function normalizeUrl(u) {
     u = String(u || "").trim();
     if (!u) return "";
+    /* Only web addresses: an explicit non-http(s) scheme (javascript:, data:, file:,
+       chrome:) is rejected instead of being prefixed into a bogus http:// URL. */
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(u);
+    if (scheme && !/^https?$/i.test(scheme[1])) {
+      /* "host:port" (homarr.local:7575, javascript-free single-label hosts like nas:5000) is fine;
+         a known non-web scheme is not, even when followed by digits (javascript:1). */
+      const hostPort = /^[^/:]+:\d+(\/|$)/.test(u) && !NON_WEB_SCHEMES.has(scheme[1].toLowerCase());
+      if (!hostPort) return "";
+    }
     if (!/^https?:\/\//i.test(u)) u = "http://" + u;
-    try { return new URL(u).href; } catch { return ""; }
+    try {
+      const parsed = new URL(u);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+      if (!parsed.hostname) return "";
+      return parsed.href;
+    } catch { return ""; }
+  }
+  /* True only for absolute http(s) URLs — used before any location navigation. */
+  function isWebUrl(u) {
+    try { const p = new URL(String(u || "")); return (p.protocol === "http:" || p.protocol === "https:") && !!p.hostname; }
+    catch { return false; }
   }
   function activeBoardUrl(s) {
     const b = (s.boards || [])[s.activeBoard || 0];
@@ -113,9 +134,19 @@
   /* Favicon straight from the site origin — an <img> load needs no extra
      permission (unlike chrome://favicon, which needs "favicon"). */
   function faviconUrl(url) {
+    const list = faviconCandidates(url);
+    return list.length ? list[0] : "";
+  }
+  /* Some sites have no /favicon.ico (wrider.dev ships /favicon.svg) or serve an
+     .ico Chrome cannot decode / blocks cross-site (Keepa, Gmail). Try the common
+     fallbacks in order before showing the letter tile. */
+  function faviconCandidates(url) {
     const u = normalizeUrl(url);
-    if (!u) return "";
-    try { return new URL(u).origin + "/favicon.ico"; } catch { return ""; }
+    if (!u) return [];
+    try {
+      const origin = new URL(u).origin;
+      return ["/favicon.ico", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png"].map(p => origin + p);
+    } catch { return []; }
   }
   function shortcutLetter(name, url) {
     const src = String(name || "").trim() || (() => { try { return new URL(normalizeUrl(url)).hostname; } catch { return "?"; } })();
@@ -149,7 +180,56 @@
     const hasDeal = Array.isArray(alerts) && alerts.length > 0;
     return { showDeal: hasDeal, showFamilyCard: hasDeal, showFamilyStrip: !hasDeal };
   }
-  const api = { SERVICES, DEFAULTS, normalizeUrl, activeBoardUrl, decideLaunch, probeOutcome, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts, widgetState };
+  /* Coerce stored settings into a safe shape so corrupt/partial storage can never
+     blank the new-tab page (e.g. boards stored as a string). */
+  function normalizeState(raw) {
+    const s = { ...structuredClone(DEFAULTS), ...(raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) };
+    s.mode = s.mode === "redirect" ? "redirect" : "dashboard";
+    const boards = Array.isArray(s.boards) ? s.boards.filter(b => b && typeof b === "object")
+      .map((b, i) => ({ name: String(b.name ?? "").trim() || "Board " + (i + 1), url: String(b.url ?? "") })) : [];
+    s.boards = boards.length ? boards : structuredClone(DEFAULTS.boards);
+    s.activeBoard = Number.isInteger(s.activeBoard) && s.activeBoard >= 0 && s.activeBoard < s.boards.length ? s.activeBoard : 0;
+    const ids = Object.keys(SERVICES);
+    s.services = Array.isArray(s.services) ? [...new Set(s.services.filter(id => ids.includes(id)))] : [...DEFAULTS.services];
+    if (!s.services.length) s.services = [...DEFAULTS.services];
+    if (!ids.includes(s.defaultService)) s.defaultService = s.services[0];
+    if (!Array.isArray(s.links)) s.links = structuredClone(DEFAULTS.links);
+    else s.links = s.links.filter(l => l && typeof l === "object").map(l => ({ name: String(l.name ?? ""), url: String(l.url ?? "") }));
+    s.linkStats = s.linkStats && typeof s.linkStats === "object" && !Array.isArray(s.linkStats) ? s.linkStats : {};
+    if (!["manual", "most-used"].includes(s.shortcutSort)) s.shortcutSort = "manual";
+    s.savedPrompts = Array.isArray(s.savedPrompts)
+      ? s.savedPrompts.filter(p => p && typeof p === "object" && typeof p.name === "string").map(p => ({ name: p.name, template: String(p.template ?? "") })) : [];
+    s.recentChats = Array.isArray(s.recentChats)
+      ? s.recentChats.filter(r => r && typeof r === "object").map(r => ({ ...r, snippet: String(r.snippet ?? ""), url: String(r.url ?? "") })).slice(0, 50) : [];
+    return s;
+  }
+  /* Remove a board; keeps at least one board and keeps activeBoard pointing at the same board. */
+  function removeBoard(boards, activeBoard, index) {
+    const list = [...(boards || [])];
+    if (list.length <= 1 || index < 0 || index >= list.length) return { boards: list, activeBoard };
+    list.splice(index, 1);
+    let active = Number.isInteger(activeBoard) ? activeBoard : 0;
+    if (index < active) active -= 1;
+    if (active >= list.length) active = list.length - 1;
+    if (active < 0) active = 0;
+    return { boards: list, activeBoard: active };
+  }
+  /* Board rows from Settings: trim names, normalize URLs, drop extra blank rows, keep one. */
+  function sanitizeBoards(boards) {
+    const out = [];
+    for (const b of boards || []) {
+      const raw = String((b && b.url) || "").trim();
+      const url = raw ? normalizeUrl(raw) : "";
+      const name = String((b && b.name) || "").trim();
+      if (raw && !url) { out.push({ name: name || "Board " + (out.length + 1), url: raw, invalid: true }); continue; }
+      out.push({ name: name || "Board " + (out.length + 1), url: url || "" });
+    }
+    const kept = out.filter((b, i) => b.url || b.name !== "Board " + (i + 1) || out.length === 1 || i === 0);
+    const clean = (kept.length ? kept : [{ name: "Home", url: "" }]).map(({ invalid, ...b }) => b);
+    return { boards: clean, invalid: out.filter(b => b.invalid).map(b => b.url) };
+  }
+
+  const api = { SERVICES, DEFAULTS, normalizeUrl, isWebUrl, normalizeState, removeBoard, sanitizeBoards, faviconCandidates, activeBoardUrl, decideLaunch, probeOutcome, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts, widgetState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TabWrider = api;
 })(typeof self !== "undefined" ? self : this);
