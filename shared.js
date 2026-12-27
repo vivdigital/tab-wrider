@@ -13,11 +13,25 @@
     activeBoard: 0,
     services: ["grok", "chatgpt", "claude", "gemini"],
     defaultService: "grok",
+    /* Starter shortcuts for fresh installs only (saved shortcuts are never replaced).
+       Ordered from Similarweb's worldwide top-visited sites, November 2026:
+       YouTube #2, ChatGPT #5, X #6, Wikipedia #11.
+       Six starter chips fit on one desktop row, and an even count pairs up in two
+       columns on phones (seven left wrider.dev alone on its own row).
+       Gmail is Fred's requested everyday shortcut (Similarweb counts it under google.com).
+       wrider.dev is always last. */
     links: [
-      { name: "GitHub", url: "https://github.com/vivdigital" },
-      { name: "wrider.dev", url: "https://wrider.dev" }, { name: "Gmail", url: "https://mail.google.com" },
-      { name: "YouTube", url: "https://youtube.com" }, { name: "Keepa", url: "https://keepa.com" }
+      { name: "YouTube", url: "https://www.youtube.com/" },
+      { name: "Gmail", url: "https://mail.google.com/" },
+      { name: "ChatGPT", url: "https://chatgpt.com/" },
+      { name: "X", url: "https://x.com/" },
+      { name: "Wikipedia", url: "https://www.wikipedia.org/" },
+      { name: "wrider.dev", url: "https://wrider.dev/" }
     ],
+    /* Redirect mode: navigate with chrome.tabs.update so Chrome keeps the cursor
+       in the address bar (same approach as the classic New Tab Redirect option
+       "Always update tab, not redirect"). Off = page redirect (location.replace). */
+    focusOmniboxOnRedirect: false,
     shortcutSort: "manual", /* "manual" | "most-used" (frecency) */
     linkStats: {},          /* normalized URL -> { count, last } local clicks only */
     savedPrompts: [],
@@ -60,6 +74,16 @@
     const url = activeBoardUrl(s);
     if (s.mode === "redirect" && url) return { action: "probe", url };
     return { action: "dashboard" };
+  }
+  /* How an automatic new-tab redirect navigates.
+     "tab-update": chrome.tabs.update(tabId, { url }) — a browser-side navigation.
+       Verified in Chrome 157: the address bar keeps focus and typed text replaces
+       the URL, for http and https boards, even after the reachability probe delay.
+     "location-replace": location.replace(url) — a page navigation; the destination
+       page receives focus (verified: typed text went into the page).
+     chrome.tabs.update / getCurrent need no permission beyond what is declared. */
+  function redirectNavigation(s) {
+    return s && s.focusOmniboxOnRedirect === true ? "tab-update" : "location-replace";
   }
   /* Probe result -> next step. Opaque (no-cors) response counts as reachable. */
   function probeOutcome(ok) { return ok ? "redirect" : "fallback"; }
@@ -197,6 +221,7 @@
     else s.links = s.links.filter(l => l && typeof l === "object").map(l => ({ name: String(l.name ?? ""), url: String(l.url ?? "") }));
     s.linkStats = s.linkStats && typeof s.linkStats === "object" && !Array.isArray(s.linkStats) ? s.linkStats : {};
     if (!["manual", "most-used"].includes(s.shortcutSort)) s.shortcutSort = "manual";
+    s.focusOmniboxOnRedirect = s.focusOmniboxOnRedirect === true;
     s.savedPrompts = Array.isArray(s.savedPrompts)
       ? s.savedPrompts.filter(p => p && typeof p === "object" && typeof p.name === "string").map(p => ({ name: p.name, template: String(p.template ?? "") })) : [];
     s.recentChats = Array.isArray(s.recentChats)
@@ -229,7 +254,7 @@
     return { boards: clean, invalid: out.filter(b => b.invalid).map(b => b.url) };
   }
 
-  const api = { SERVICES, DEFAULTS, normalizeUrl, isWebUrl, normalizeState, removeBoard, sanitizeBoards, faviconCandidates, activeBoardUrl, decideLaunch, probeOutcome, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts, widgetState };
+  const api = { SERVICES, DEFAULTS, normalizeUrl, isWebUrl, normalizeState, removeBoard, sanitizeBoards, faviconCandidates, activeBoardUrl, decideLaunch, probeOutcome, redirectNavigation, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts, widgetState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TabWrider = api;
 })(typeof self !== "undefined" ? self : this);

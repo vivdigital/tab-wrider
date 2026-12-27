@@ -1,4 +1,8 @@
 # Changelog
+## 1.1.4 — 2026-12-27
+New Settings option “Keep focus in the address bar on redirect” (off by default). When it is on, Redirect mode opens your board with `chrome.tabs.update` instead of a redirect inside the page, the same approach as the classic New Tab Redirect option “Always update tab, not redirect”. In Chrome 157 this kept the cursor in the address bar for http and https boards, so typing replaced the address right away; with the option off, the destination page gets focus as before. Chrome controls address-bar focus, so this can vary by Chrome version. No new permissions.
+New starter shortcuts for fresh installs, based on Similarweb’s worldwide most-visited sites for November 2026: YouTube, Gmail, ChatGPT, X, Wikipedia, and wrider.dev last. Shortcuts you already saved are never changed.
+Added the gentle Wrider review invitation on the dashboard: “Enjoying Tab Wrider? Help others find it” with Rate and dismiss. It appears only after at least 3 days and 5 new-tab opens, never on first launch, never again after dismiss or Rate, and stays hidden for unpacked installs until Tab Wrider is on the Chrome Web Store.
 ## 1.1.3 — 2026-12-27
 High-contrast v2 16px and 32px toolbar icons from Lumen: solid white silhouettes with vivid Wrider Red scanner bars and a thin dark outline, so the icon stands out on black, dark, and light Chrome toolbars. The 48px and 128px dark-tile badges are unchanged. No behavior or permission changes.
 ## 1.1.2 — 2026-12-26

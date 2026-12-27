@@ -60,7 +60,7 @@ test("redirect toggle", () => {
 test("manifest action popup + version", () => {
   const m = require("../manifest.json");
   assert.equal(m.action.default_popup, "popup.html");
-  assert.equal(m.version, "1.1.3");
+  assert.equal(m.version, "1.1.4");
 });
 test("settings is an overlay, not below-fold section", () => {
   const html = require("node:fs").readFileSync(__dirname + "/../newtab.html", "utf8");
@@ -81,7 +81,7 @@ test("1.0.2: Go button, single-line prompt, no page footer", () => {
 });
 
 test("1.1.0 shortcut defaults for new users", () => {
-  assert.deepEqual(TW.DEFAULTS.links.map(l => l.name), ["GitHub", "wrider.dev", "Gmail", "YouTube", "Keepa"]);
+  assert.deepEqual(TW.DEFAULTS.links.map(l => l.name), ["YouTube", "Gmail", "ChatGPT", "X", "Wikipedia", "wrider.dev"]);
   assert.equal(TW.DEFAULTS.shortcutSort, "manual");
   assert.deepEqual(TW.DEFAULTS.linkStats, {});
 });

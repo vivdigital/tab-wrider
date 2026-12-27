@@ -20,6 +20,50 @@ function growPrompt() {
 }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; setTimeout(() => t.hidden = true, 3200); }
 
+/* Automatic redirect navigation. With "Keep focus in the address bar" on, ask
+   Chrome to update this tab (browser-side navigation), which keeps the cursor in
+   the address bar; otherwise redirect inside the page as before. Falls back to
+   the page redirect if the tabs API is unavailable or fails. */
+async function navigateRedirect(url) {
+  if (!TW.isWebUrl(url)) return;
+  if (TW.redirectNavigation(S) === "tab-update" && chrome.tabs && chrome.tabs.getCurrent && chrome.tabs.update) {
+    try {
+      const tab = await chrome.tabs.getCurrent();
+      if (tab && Number.isInteger(tab.id)) { await chrome.tabs.update(tab.id, { url }); return; }
+    } catch (err) { console.warn("Tab Wrider tab update failed, using page redirect", err); }
+  }
+  location.replace(url);
+}
+
+/* Review invitation state: count this new-tab open as one genuine use (stored in
+   chrome.storage.local). Resolves before any redirect so the count is saved. */
+let reviewUse = null;
+function countReviewUse() {
+  const rp = window.WriderReviewPrompt;
+  if (!rp || reviewUse) return reviewUse;
+  reviewUse = rp.recordUse(chrome.storage.local, Date.now()).catch(() => null);
+  return reviewUse;
+}
+async function maybeShowReviewPrompt() {
+  const rp = window.WriderReviewPrompt;
+  if (!rp || $("dashboard").hidden || document.getElementById("wrider-review-prompt")) return;
+  try {
+    const state = await (countReviewUse() || Promise.resolve(null));
+    if (!state) return;
+    /* Tab Wrider is not on the Chrome Web Store yet: only real store installs
+       (manifest has update_url) get a reviews link, so nobody hits a dead link. */
+    const url = rp.resolveReviewsUrl(chrome.runtime, { requireStoreInstall: true });
+    if (!rp.shouldShow(state, Date.now(), url)) return;
+    const { box, rate, dismiss } = rp.buildPrompt(document, "Tab Wrider", url);
+    const hide = () => { box.remove(); };
+    dismiss.addEventListener("click", () => { hide(); rp.markState(chrome.storage.local, "dismissed").catch(() => {}); });
+    rate.addEventListener("click", () => { hide(); rp.markState(chrome.storage.local, "rated").catch(() => {}); });
+    const strip = $("familyStrip");
+    if (strip && strip.parentNode) strip.parentNode.insertBefore(box, strip.nextSibling);
+    else $("dashboard").appendChild(box);
+  } catch (err) { console.warn("Tab Wrider review prompt skipped", err); }
+}
+
 async function probe(url, timeoutMs = 2500) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
@@ -30,22 +74,24 @@ async function probe(url, timeoutMs = 2500) {
 async function boot() {
   const got = await store.load();
   lastGot = got || {};
+  countReviewUse();
   S = TW.normalizeState(S);
   const params = TW.parseLaunchParams(location.search);
   if (params.board !== null && S.boards[params.board]) {
     if (S.activeBoard !== params.board) { S.activeBoard = params.board; await store.save(); }
     const url = TW.activeBoardUrl(S);
-    if (url && await probe(url)) { location.replace(url); return; }
+    if (url && await probe(url)) { await countReviewUse(); await navigateRedirect(url); return; }
     if (url) { showFallback(url); return; }
   }
   const decision = TW.decideLaunch(S, params.forceDashboard);
   if (decision.action === "probe") {
     const ok = await probe(decision.url);
-    if (TW.probeOutcome(ok) === "redirect") { location.replace(decision.url); return; }
+    if (TW.probeOutcome(ok) === "redirect") { await countReviewUse(); await navigateRedirect(decision.url); return; }
     showFallback(decision.url); return;
   }
   showDashboard(got);
   if (params.openSettings) openSettings();
+  maybeShowReviewPrompt();
 }
 
 function showFallback(url) {
@@ -54,7 +100,7 @@ function showFallback(url) {
   $("fallbackTitle").textContent = (board.name || "Board") + " unreachable";
   $("fallbackText").textContent = url + " did not respond. Your server may be down, or the address changed.";
   $("retryBtn").onclick = async () => { if (await probe(url)) location.replace(url); else toast("Still unreachable"); };
-  $("openDashBtn").onclick = () => { $("fallback").hidden = true; if ($("dashboard").hidden) showDashboard(lastGot); };
+  $("openDashBtn").onclick = () => { $("fallback").hidden = true; if ($("dashboard").hidden) showDashboard(lastGot); maybeShowReviewPrompt(); };
   const alt = $("altBoards"); alt.innerHTML = "";
   S.boards.forEach((b, i) => {
     if (i === S.activeBoard || !TW.normalizeUrl(b.url)) return;
@@ -302,6 +348,7 @@ function renderSettings() {
     rows.appendChild(row);
   });
   $("shortcutSortSel").value = S.shortcutSort;
+  $("focusOmniboxToggle").checked = S.focusOmniboxOnRedirect === true;
   const scr = $("shortcutRows"); scr.innerHTML = "";
   S.links.forEach((l, i) => {
     const row = document.createElement("div"); row.className = "shortcutRow";
@@ -362,6 +409,7 @@ $("saveSettings").onclick = async () => {
   S.mode = $("modeSel").value === "redirect" ? "redirect" : "dashboard";
   S.defaultService = $("defaultServiceSel").value;
   S.shortcutSort = $("shortcutSortSel").value;
+  S.focusOmniboxOnRedirect = $("focusOmniboxToggle").checked;
   S.links = TW.sanitizeShortcuts(S.links);
   const active = S.boards[S.activeBoard];
   S.boards = boardCheck.boards;
