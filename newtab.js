@@ -3,6 +3,7 @@ const TW = window.TabWrider;
 const $ = id => document.getElementById(id);
 let S = structuredClone(TW.DEFAULTS);
 let selectedService = S.defaultService;
+let lastGot = {};
 
 const store = {
   async load() {
@@ -28,6 +29,10 @@ async function probe(url, timeoutMs = 2500) {
 
 async function boot() {
   const got = await store.load();
+  lastGot = got || {};
+  S.links = Array.isArray(S.links) ? S.links : structuredClone(TW.DEFAULTS.links);
+  S.linkStats = S.linkStats && typeof S.linkStats === "object" ? S.linkStats : {};
+  if (!["manual", "most-used"].includes(S.shortcutSort)) S.shortcutSort = "manual";
   const params = TW.parseLaunchParams(location.search);
   if (params.board !== null && S.boards[params.board]) {
     S.activeBoard = params.board; await store.save();
@@ -51,7 +56,7 @@ function showFallback(url) {
   $("fallbackTitle").textContent = (board.name || "Board") + " unreachable";
   $("fallbackText").textContent = url + " did not respond. Your server may be down, or the address changed.";
   $("retryBtn").onclick = async () => { if (await probe(url)) location.replace(url); else toast("Still unreachable"); };
-  $("openDashBtn").onclick = () => { $("fallback").hidden = true; showDashboard({}); };
+  $("openDashBtn").onclick = () => { $("fallback").hidden = true; showDashboard(lastGot); };
   const alt = $("altBoards"); alt.innerHTML = "";
   S.boards.forEach((b, i) => {
     if (i === S.activeBoard || !TW.normalizeUrl(b.url)) return;
@@ -99,9 +104,24 @@ function renderBoards() {
 }
 function renderLinks() {
   const el = $("links"); el.innerHTML = "";
-  S.links.filter(l => TW.normalizeUrl(l.url)).forEach(l => {
-    const a = document.createElement("a"); a.href = TW.normalizeUrl(l.url); a.textContent = l.name; el.appendChild(a);
+  const links = TW.sortShortcuts(TW.sanitizeShortcuts(S.links), S.linkStats, S.shortcutSort);
+  links.forEach(l => {
+    const a = document.createElement("a"); a.href = l.url; a.title = l.url;
+    const tile = document.createElement("span"); tile.className = "fav";
+    const img = document.createElement("img");
+    img.src = TW.faviconUrl(l.url); img.alt = ""; img.width = 20; img.height = 20;
+    img.onerror = () => { img.remove(); tile.textContent = TW.shortcutLetter(l.name, l.url); tile.classList.add("favFallback"); };
+    tile.appendChild(img);
+    const label = document.createElement("span"); label.textContent = l.name;
+    a.append(tile, label);
+    a.onclick = async e => {
+      S.linkStats = TW.recordShortcutClick(S.linkStats, l.url);
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) { store.save(); return; }
+      e.preventDefault(); await store.save(); location.href = l.url;
+    };
+    el.appendChild(a);
   });
+  el.hidden = !links.length;
 }
 function renderServices() {
   const el = $("serviceButtons"); el.innerHTML = "";
@@ -128,8 +148,13 @@ function renderRecent() {
   });
 }
 function renderWidgets(got) {
-  const alerts = got.dealWriderAlerts;
-  if (Array.isArray(alerts) && alerts.length) {
+  const alerts = got && got.dealWriderAlerts;
+  const ws = TW.widgetState(alerts);
+  $("widgetGrid").hidden = !(ws.showDeal || ws.showFamilyCard);
+  $("dealCard").hidden = !ws.showDeal;
+  $("familyCard").hidden = !ws.showFamilyCard;
+  $("familyStrip").hidden = !ws.showFamilyStrip;
+  if (ws.showDeal) {
     $("dealWidget").textContent = alerts.slice(0, 5).map(a => "• " + (a.title || a.text || "Alert")).join("\n");
     $("dealWidget").style.whiteSpace = "pre-line";
   }
@@ -225,6 +250,32 @@ function renderSettings() {
     row.querySelectorAll("input").forEach(inp => inp.oninput = () => S.boards[i][inp.dataset.k] = inp.value);
     rows.appendChild(row);
   });
+  $("shortcutSortSel").value = S.shortcutSort;
+  const scr = $("shortcutRows"); scr.innerHTML = "";
+  S.links.forEach((l, i) => {
+    const row = document.createElement("div"); row.className = "shortcutRow";
+    const name = document.createElement("input"); name.value = l.name || ""; name.placeholder = "Name";
+    name.setAttribute("aria-label", "Shortcut name"); name.className = "shortcutName";
+    const url = document.createElement("input"); url.value = l.url || ""; url.placeholder = "https://example.com";
+    url.setAttribute("aria-label", "Shortcut URL"); url.className = "shortcutUrl";
+    name.oninput = () => S.links[i].name = name.value;
+    url.oninput = () => S.links[i].url = url.value;
+    const mk = (txt, title, fn, disabled) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.title = title;
+      b.setAttribute("aria-label", title); b.disabled = !!disabled; b.onclick = fn; return b;
+    };
+    const refocus = (rowIdx, btnIdx) => {
+      const r = $("shortcutRows").children[rowIdx];
+      const b = r && r.querySelectorAll("button")[btnIdx];
+      if (b && !b.disabled) b.focus(); else if (r) r.querySelector(".shortcutName").focus();
+      else $("addShortcut").focus();
+    };
+    row.append(name, url,
+      mk("↑", "Move up", () => { S.links = TW.moveShortcut(S.links, i, -1); renderSettings(); refocus(i - 1, 0); }, i === 0),
+      mk("↓", "Move down", () => { S.links = TW.moveShortcut(S.links, i, 1); renderSettings(); refocus(i + 1, 1); }, i === S.links.length - 1),
+      mk("✕", "Remove shortcut", () => { S.links.splice(i, 1); renderSettings(); refocus(Math.min(i, S.links.length - 1), 2); }));
+    scr.appendChild(row);
+  });
   const sr = $("serviceRows"); sr.innerHTML = "";
   Object.values(TW.SERVICES).forEach(svc => {
     const label = document.createElement("label");
@@ -242,11 +293,19 @@ function renderSettings() {
     o.selected = svc.id === S.defaultService; sel.appendChild(o);
   });
 }
+$("addShortcut").onclick = () => {
+  S.links.push({ name: "", url: "" }); renderSettings();
+  const rows = $("shortcutRows").children;
+  const last = rows[rows.length - 1];
+  if (last) last.querySelector(".shortcutName").focus();
+};
 $("addBoard").onclick = () => { S.boards.push({ name: "Board " + (S.boards.length + 1), url: "" }); renderSettings(); };
 $("saveSettings").onclick = async () => {
   S.mode = $("modeSel").value; S.defaultService = $("defaultServiceSel").value;
+  S.shortcutSort = $("shortcutSortSel").value;
+  S.links = TW.sanitizeShortcuts(S.links);
   if (!S.services.includes(S.defaultService)) S.services.push(S.defaultService);
-  await store.save(); renderBoards(); renderServices(); closeSettings(); toast("Settings saved");
+  await store.save(); renderBoards(); renderLinks(); renderServices(); closeSettings(); toast("Settings saved");
 };
 
 boot();

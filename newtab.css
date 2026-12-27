@@ -53,3 +53,18 @@ a{color:#ff8080}label{display:block;margin:12px 0}
 #closeSettings{padding:6px 12px}
 body.settings-open{overflow:hidden}
 .chromeFooterHint{font-size:13px;line-height:1.5;margin:14px 0 0}
+
+/* 1.1.0 shortcuts + collapsing widgets */
+[hidden]{display:none!important}
+.links a{display:inline-flex;align-items:center;gap:10px}
+.fav{width:20px;height:20px;flex:none;display:inline-grid;place-items:center;border-radius:5px;overflow:hidden}
+.fav img{width:20px;height:20px;object-fit:contain;display:block}
+.favFallback{background:#26262c;color:#ff8080;font-size:12px;font-weight:700}
+.familyStrip{font-size:14px;margin:4px 0 0}
+.shortcutRow{display:flex;gap:8px;margin:8px 0;align-items:center}
+.shortcutRow .shortcutName{flex:0 1 150px;min-width:0}
+.shortcutRow .shortcutUrl{flex:1;min-width:0}
+.shortcutRow button{flex:none;padding:9px 11px}
+.shortcutRow button:disabled{opacity:.35;cursor:default}
+.shortcutHint{font-size:13px;line-height:1.5}
+#settings{width:min(720px,94vw)}

@@ -43,10 +43,11 @@
     <div id="recentChats" class="recent"></div></div>
   </section>
 
-  <div class="grid">
-    <section class="card"><h2>Deal Wrider alerts</h2><div id="dealWidget" class="muted">No alerts yet. Install Deal Wrider to watch prices, restocks, and openings.</div></section>
-    <section class="card"><h2>Wrider family</h2><div id="familyWidget" class="muted">Dark · Deal · Phone · QR · Clip — <a href="https://wrider.dev">wrider.dev</a></div></section>
+  <div class="grid" id="widgetGrid" hidden>
+    <section class="card" id="dealCard"><h2>Deal Wrider alerts</h2><div id="dealWidget" class="muted"></div></section>
+    <section class="card" id="familyCard"><h2>Wrider family</h2><div id="familyWidget" class="muted">Dark · Deal · Phone · QR · Clip · Tab — <a href="https://wrider.dev">wrider.dev</a></div></section>
   </div>
+  <p id="familyStrip" class="muted familyStrip">Wrider family: Dark · Deal · Phone · QR · Clip · Tab — <a href="https://wrider.dev">wrider.dev</a></p>
 
 </main>
 <div id="settingsOverlay" hidden>
@@ -56,6 +57,11 @@
     <label>Mode <select id="modeSel"><option value="dashboard">Dashboard</option><option value="redirect">Redirect to board</option></select></label>
     <h3>Boards</h3><div id="boardRows"></div>
     <button id="addBoard">+ Add board</button>
+    <h3>Shortcuts</h3>
+    <label>Order <select id="shortcutSortSel"><option value="manual">Manual order</option><option value="most-used">Most used first</option></select></label>
+    <div id="shortcutRows"></div>
+    <button id="addShortcut">+ Add shortcut</button>
+    <p class="muted shortcutHint">Icons load from each site's own favicon. “Most used” counts only clicks made through Tab Wrider, stored locally — no browsing history is read.</p>
     <h3>AI services (order = button order)</h3><div id="serviceRows"></div>
     <label>Default service <select id="defaultServiceSel"></select></label>
     <div class="row"><button id="saveSettings" class="primary">Save</button></div>

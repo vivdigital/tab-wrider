@@ -14,10 +14,12 @@
     services: ["grok", "chatgpt", "claude", "gemini"],
     defaultService: "grok",
     links: [
-      { name: "Homarr", url: "" }, { name: "GitHub", url: "https://github.com/vivdigital" },
+      { name: "GitHub", url: "https://github.com/vivdigital" },
       { name: "wrider.dev", url: "https://wrider.dev" }, { name: "Gmail", url: "https://mail.google.com" },
       { name: "YouTube", url: "https://youtube.com" }, { name: "Keepa", url: "https://keepa.com" }
     ],
+    shortcutSort: "manual", /* "manual" | "most-used" (frecency) */
+    linkStats: {},          /* normalized URL -> { count, last } local clicks only */
     savedPrompts: [],
     recentChats: []
   };
@@ -87,7 +89,67 @@
   function toggleRedirectMode(s) {
     return (s && s.mode) === "redirect" ? "dashboard" : "redirect";
   }
-  const api = { SERVICES, DEFAULTS, normalizeUrl, activeBoardUrl, decideLaunch, probeOutcome, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode };
+  /* Shortcuts: editable name+URL list. Sanitizing drops blank/invalid rows,
+     trims names (hostname fallback), caps the list. */
+  function sanitizeShortcuts(links, cap = 24) {
+    const out = [];
+    for (const l of links || []) {
+      const url = normalizeUrl(l && l.url);
+      if (!url) continue;
+      let name = String((l && l.name) || "").trim();
+      if (!name) { try { name = new URL(url).hostname.replace(/^www\./, ""); } catch { name = url; } }
+      out.push({ name, url });
+      if (out.length >= cap) break;
+    }
+    return out;
+  }
+  function moveShortcut(links, index, dir) {
+    const next = [...(links || [])];
+    const j = index + dir;
+    if (index < 0 || index >= next.length || j < 0 || j >= next.length) return next;
+    [next[index], next[j]] = [next[j], next[index]];
+    return next;
+  }
+  /* Favicon straight from the site origin — an <img> load needs no extra
+     permission (unlike chrome://favicon, which needs "favicon"). */
+  function faviconUrl(url) {
+    const u = normalizeUrl(url);
+    if (!u) return "";
+    try { return new URL(u).origin + "/favicon.ico"; } catch { return ""; }
+  }
+  function shortcutLetter(name, url) {
+    const src = String(name || "").trim() || (() => { try { return new URL(normalizeUrl(url)).hostname; } catch { return "?"; } })();
+    return (src.replace(/^www\./i, "")[0] || "?").toUpperCase();
+  }
+  /* Frecency from Tab Wrider clicks only (no history permission):
+     count decayed with a 14-day half-life since last click. */
+  function recordShortcutClick(stats, url, now = Date.now()) {
+    const key = normalizeUrl(url);
+    const next = { ...(stats || {}) };
+    if (!key) return next;
+    const prev = next[key] || { count: 0, last: 0 };
+    next[key] = { count: prev.count + 1, last: now };
+    return next;
+  }
+  function frecencyScore(stat, now = Date.now()) {
+    if (!stat || !stat.count) return 0;
+    const ageDays = Math.max(0, (now - (stat.last || 0)) / 86400000);
+    return stat.count * Math.pow(0.5, ageDays / 14);
+  }
+  function sortShortcuts(links, stats, mode, now = Date.now()) {
+    const list = [...(links || [])];
+    if (mode !== "most-used") return list;
+    return list
+      .map((l, i) => ({ l, i, score: frecencyScore((stats || {})[normalizeUrl(l.url)], now) }))
+      .sort((a, b) => b.score - a.score || a.i - b.i)
+      .map(x => x.l);
+  }
+  /* Widgets: no alerts -> no dead-space cards; family shrinks to a strip. */
+  function widgetState(alerts) {
+    const hasDeal = Array.isArray(alerts) && alerts.length > 0;
+    return { showDeal: hasDeal, showFamilyCard: hasDeal, showFamilyStrip: !hasDeal };
+  }
+  const api = { SERVICES, DEFAULTS, normalizeUrl, activeBoardUrl, decideLaunch, probeOutcome, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts, widgetState };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TabWrider = api;
 })(typeof self !== "undefined" ? self : this);
