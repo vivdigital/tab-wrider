@@ -1,4 +1,6 @@
 # Changelog
+## 1.1.3 — 2026-12-27
+High-contrast v2 16px and 32px toolbar icons from Lumen: solid white silhouettes with vivid Wrider Red scanner bars and a thin dark outline, so the icon stands out on black, dark, and light Chrome toolbars. The 48px and 128px dark-tile badges are unchanged. No behavior or permission changes.
 ## 1.1.2 — 2026-12-26
 Replaced the interim icons with the official Tab Wrider icon set: the dark-tile badge at 48px and 128px, and the full-bleed toolbar icons at 16px and 32px. No behavior or permission changes.
 ## 1.1.1 — 2026-12-26
