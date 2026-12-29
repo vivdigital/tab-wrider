@@ -75,6 +75,6 @@ test("1.1.4 no new permissions, version 1.1.4", () => {
   const m = JSON.parse(read("manifest.json"));
   assert.deepEqual(m.permissions.slice().sort(), ["clipboardWrite", "storage"]);
   assert.ok(!m.host_permissions && !m.optional_permissions);
-  assert.equal(m.version, "1.1.4");
-  assert.equal(JSON.parse(read("package.json")).version, "1.1.4");
+  assert.equal(m.version, "1.1.5");
+  assert.equal(JSON.parse(read("package.json")).version, "1.1.5");
 });
