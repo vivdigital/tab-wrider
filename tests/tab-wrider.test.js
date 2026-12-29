@@ -60,7 +60,7 @@ test("redirect toggle", () => {
 test("manifest action popup + version", () => {
   const m = require("../manifest.json");
   assert.equal(m.action.default_popup, "popup.html");
-  assert.equal(m.version, "1.1.4");
+  assert.equal(m.version, "1.1.5");
 });
 test("settings is an overlay, not below-fold section", () => {
   const html = require("node:fs").readFileSync(__dirname + "/../newtab.html", "utf8");

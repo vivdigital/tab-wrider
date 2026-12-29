@@ -1,4 +1,6 @@
 # Changelog
+## 1.1.5 — 2026-12-29
+Brighter, larger toolbar icons in Wrider crimson. The 16, 32, 48 and 128px icons are now bright crimson shapes with large white glyphs, replacing the dark-tile badges. No behavior or permission changes.
 ## 1.1.4 — 2026-12-27
 New Settings option “Keep focus in the address bar on redirect” (off by default). When it is on, Redirect mode opens your board with `chrome.tabs.update` instead of a redirect inside the page, the same approach as the classic New Tab Redirect option “Always update tab, not redirect”. In Chrome 157 this kept the cursor in the address bar for http and https boards, so typing replaced the address right away; with the option off, the destination page gets focus as before. Chrome controls address-bar focus, so this can vary by Chrome version. No new permissions.
 New starter shortcuts for fresh installs, based on Similarweb’s worldwide most-visited sites for November 2026: YouTube, Gmail, ChatGPT, X, Wikipedia, and wrider.dev last. Shortcuts you already saved are never changed.
