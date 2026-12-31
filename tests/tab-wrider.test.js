@@ -36,7 +36,7 @@ test("search vs URL", () => {
 });
 test("manifest minimal permissions", () => {
   const m = require("../manifest.json");
-  assert.deepEqual(m.permissions.sort(), ["clipboardWrite", "storage"]);
+  assert.deepEqual(m.permissions.sort(), ["clipboardWrite", "favicon", "storage"]);
   assert.equal(m.chrome_url_overrides.newtab, "newtab.html");
   assert.ok(!/chatgpt|claude|gemini|grok/i.test(m.description));
 });
@@ -60,7 +60,7 @@ test("redirect toggle", () => {
 test("manifest action popup + version", () => {
   const m = require("../manifest.json");
   assert.equal(m.action.default_popup, "popup.html");
-  assert.equal(m.version, "1.1.5");
+  assert.equal(m.version, "1.1.6");
 });
 test("settings is an overlay, not below-fold section", () => {
   const html = require("node:fs").readFileSync(__dirname + "/../newtab.html", "utf8");
@@ -106,9 +106,10 @@ test("move shortcut reorder bounds", () => {
   assert.deepEqual(l.map(x => x.name), ["a", "b", "c"], "original untouched");
 });
 test("favicon URL + letter fallback", () => {
-  assert.equal(TW.faviconUrl("https://github.com/vivdigital"), "https://github.com/favicon.ico");
-  assert.equal(TW.faviconUrl("homarr.local:7575/board"), "http://homarr.local:7575/favicon.ico");
-  assert.equal(TW.faviconUrl(""), "");
+  const rt = { getURL: p => "chrome-extension://test" + p };
+  assert.equal(TW.faviconUrl("https://github.com/vivdigital", rt), "chrome-extension://test/_favicon/?pageUrl=https%3A%2F%2Fgithub.com%2Fvivdigital&size=64");
+  assert.equal(TW.faviconUrl("homarr.local:7575/board", rt), "chrome-extension://test/_favicon/?pageUrl=http%3A%2F%2Fhomarr.local%3A7575%2Fboard&size=64");
+  assert.equal(TW.faviconUrl("", rt), "");
   assert.equal(TW.shortcutLetter("keepa", "https://keepa.com"), "K");
   assert.equal(TW.shortcutLetter("", "https://www.youtube.com"), "Y");
 });
@@ -131,19 +132,14 @@ test("frecency: record, decay, most-used sort, manual untouched", () => {
   assert.deepEqual(TW.sortShortcuts(links, st, "manual", now).map(l => l.name), ["Stale", "Fresh", "Never"]);
   assert.deepEqual(TW.sortShortcuts(links, {}, "most-used", now).map(l => l.name), ["Stale", "Fresh", "Never"], "ties keep manual order");
 });
-test("empty widgets collapse to family strip", () => {
-  assert.deepEqual(TW.widgetState([]), { showDeal: false, showFamilyCard: false, showFamilyStrip: true });
-  assert.deepEqual(TW.widgetState(undefined), { showDeal: false, showFamilyCard: false, showFamilyStrip: true });
-  assert.deepEqual(TW.widgetState([{ title: "x" }]), { showDeal: true, showFamilyCard: true, showFamilyStrip: false });
-});
 test("1.1.0 settings shortcut editor + widget ids in HTML/JS", () => {
   const fs = require("node:fs");
   const html = fs.readFileSync(__dirname + "/../newtab.html", "utf8");
   const js = fs.readFileSync(__dirname + "/../newtab.js", "utf8");
-  for (const id of ["shortcutRows", "addShortcut", "shortcutSortSel", "widgetGrid", "dealCard", "familyCard", "familyStrip"])
+  for (const id of ["shortcutRows", "addShortcut", "shortcutSortSel", "familyStrip"])
     assert.ok(html.includes(`id="${id}"`), id + " in html");
   assert.match(html, /Most used first/);
-  assert.match(js, /TW\.favicon(Url|Candidates)/, "favicon per chip");
+  assert.match(js, /TW\.faviconUrl/, "favicon per chip");
   assert.match(js, /favFallback/, "letter tile fallback");
   assert.match(js, /recordShortcutClick/, "local click tracking");
   assert.ok(!/history/.test(JSON.stringify(require("../manifest.json").permissions)), "no history permission");

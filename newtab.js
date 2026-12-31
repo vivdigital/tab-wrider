@@ -7,7 +7,7 @@ let lastGot = {};
 
 const store = {
   async load() {
-    const got = await chrome.storage.local.get(["tabWrider", "clipWriderHandoff", "dealWriderAlerts"]);
+    const got = await chrome.storage.local.get(["tabWrider"]);
     if (got.tabWrider) S = TW.normalizeState(got.tabWrider);
     return got;
   },
@@ -64,10 +64,10 @@ async function maybeShowReviewPrompt() {
   } catch (err) { console.warn("Tab Wrider review prompt skipped", err); }
 }
 
-async function probe(url, timeoutMs = 2500) {
+async function probe(url, timeoutMs = 10000) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
-  try { await fetch(url, { mode: "no-cors", signal: ctl.signal, cache: "no-store" }); return true; }
+  try { await fetch(url, { method: "HEAD", mode: "no-cors", signal: ctl.signal, cache: "no-store" }); return true; }
   catch { return false; } finally { clearTimeout(timer); }
 }
 
@@ -120,12 +120,7 @@ function showDashboard(got) {
   $("dashboard").hidden = false;
   selectedService = S.defaultService;
   tickClock(); setInterval(tickClock, 20000);
-  renderBoards(); renderLinks(); renderServices(); renderRecent(); renderWidgets(got || {});
-  if (got && got.clipWriderHandoff) {
-    $("promptInput").value = got.clipWriderHandoff;
-    chrome.storage.local.remove("clipWriderHandoff");
-    toast("Clip loaded — pick an AI and launch");
-  }
+  renderBoards(); renderLinks(); renderServices(); renderRecent();
   growPrompt();
   $("promptInput").focus();
 }
@@ -152,16 +147,14 @@ function renderLinks() {
   links.forEach(l => {
     const a = document.createElement("a"); a.href = l.url; a.title = l.url;
     const tile = document.createElement("span"); tile.className = "fav";
-    const candidates = TW.faviconCandidates(l.url);
-    if (candidates.length) {
+    const icon = TW.faviconUrl(l.url, chrome.runtime);
+    if (icon) {
       const img = document.createElement("img");
-      let next = 0;
       img.alt = ""; img.width = 20; img.height = 20;
       img.onerror = () => {
-        if (next < candidates.length) { img.src = candidates[next++]; return; }
         img.remove(); tile.textContent = TW.shortcutLetter(l.name, l.url); tile.classList.add("favFallback");
       };
-      img.src = candidates[next++];
+      img.src = icon;
       tile.appendChild(img);
     } else {
       tile.textContent = TW.shortcutLetter(l.name, l.url); tile.classList.add("favFallback");
@@ -202,19 +195,6 @@ function renderRecent() {
     el.appendChild(chip);
   });
 }
-function renderWidgets(got) {
-  const alerts = got && got.dealWriderAlerts;
-  const ws = TW.widgetState(alerts);
-  $("widgetGrid").hidden = !(ws.showDeal || ws.showFamilyCard);
-  $("dealCard").hidden = !ws.showDeal;
-  $("familyCard").hidden = !ws.showFamilyCard;
-  $("familyStrip").hidden = !ws.showFamilyStrip;
-  if (ws.showDeal) {
-    $("dealWidget").textContent = alerts.slice(0, 5).map(a => "• " + (a.title || a.text || "Alert")).join("\n");
-    $("dealWidget").style.whiteSpace = "pre-line";
-  }
-}
-
 async function launch() {
   const prompt = $("promptInput").value.trim();
   const plan = TW.buildPromptLaunch(selectedService, prompt);

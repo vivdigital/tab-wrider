@@ -44,12 +44,10 @@ test("sanitizeBoards flags invalid URLs and normalizes host:port", () => {
   assert.deepEqual(TW.sanitizeBoards([]).boards, [{ name: "Home", url: "" }]);
 });
 
-test("favicon candidates include svg/png fallbacks", () => {
-  assert.deepEqual(TW.faviconCandidates("https://wrider.dev"), [
-    "https://wrider.dev/favicon.ico", "https://wrider.dev/favicon.svg",
-    "https://wrider.dev/favicon.png", "https://wrider.dev/apple-touch-icon.png"]);
-  assert.equal(TW.faviconUrl("https://github.com/vivdigital"), "https://github.com/favicon.ico");
-  assert.deepEqual(TW.faviconCandidates("javascript:1"), []);
+test("favicon uses browser cache and rejects non-web addresses", () => {
+  const rt = { getURL: p => "chrome-extension://test" + p };
+  assert.ok(TW.faviconUrl("https://wrider.dev", rt).startsWith("chrome-extension://test/_favicon/"));
+  assert.equal(TW.faviconUrl("javascript:1", rt), "");
 });
 
 test("settings draft: cancel/close discard, board rows built with DOM (no innerHTML)", () => {
@@ -72,5 +70,5 @@ test("manifest references icon files that exist, versions agree", () => {
     assert.equal(buf.readUInt32BE(16), size); assert.equal(buf.readUInt32BE(20), size);
   }
   assert.equal(JSON.parse(read("package.json")).version, m.version);
-  assert.deepEqual(m.permissions.slice().sort(), ["clipboardWrite", "storage"]);
+  assert.deepEqual(m.permissions.slice().sort(), ["clipboardWrite", "favicon", "storage"]);
 });

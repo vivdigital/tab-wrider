@@ -40,7 +40,7 @@ test("1.1.4 address-bar focus option defaults off and persists as a boolean", ()
   assert.equal(TW.redirectNavigation(TW.normalizeState({ focusOmniboxOnRedirect: true })), "tab-update");
   assert.equal(TW.redirectNavigation(undefined), "location-replace");
   /* Existing users upgrading keep their mode and boards. */
-  const up = TW.normalizeState({ mode: "redirect", boards: [{ name: "Home", url: "http://home.dawli/" }], activeBoard: 0 });
+  const up = TW.normalizeState({ mode: "redirect", boards: [{ name: "Home", url: "http://home.example/" }], activeBoard: 0 });
   assert.equal(up.mode, "redirect");
   assert.equal(up.focusOmniboxOnRedirect, false);
 });
@@ -71,10 +71,10 @@ test("1.1.4 settings toggle is a pill switch wired to save/load", () => {
   assert.match(css, /label\.toggleRow input\[type="checkbox"\]:checked \{ background-color: #9e1b22;/);
 });
 
-test("1.1.4 no new permissions, version 1.1.4", () => {
+test("manifest permissions and current version", () => {
   const m = JSON.parse(read("manifest.json"));
-  assert.deepEqual(m.permissions.slice().sort(), ["clipboardWrite", "storage"]);
+  assert.deepEqual(m.permissions.slice().sort(), ["clipboardWrite", "favicon", "storage"]);
   assert.ok(!m.host_permissions && !m.optional_permissions);
-  assert.equal(m.version, "1.1.5");
-  assert.equal(JSON.parse(read("package.json")).version, "1.1.5");
+  assert.equal(m.version, "1.1.6");
+  assert.equal(JSON.parse(read("package.json")).version, "1.1.6");
 });

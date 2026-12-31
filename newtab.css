@@ -54,7 +54,7 @@ a{color:#ff8080}label{display:block;margin:12px 0}
 body.settings-open{overflow:hidden}
 .chromeFooterHint{font-size:13px;line-height:1.5;margin:14px 0 0}
 
-/* 1.1.0 shortcuts + collapsing widgets */
+/* Shortcuts and Wrider family strip */
 [hidden]{display:none!important}
 .links a{display:inline-flex;align-items:center;gap:10px}
 .fav{width:20px;height:20px;flex:none;display:inline-grid;place-items:center;border-radius:5px;overflow:hidden}

@@ -1,5 +1,5 @@
 "use strict";
-/* Board switching shortcuts: set active board, open a new tab (which redirects). */
+/* Board switching shortcuts: set active board and open that board. */
 chrome.commands.onCommand.addListener(async (command) => {
   const m = /^board-([1-9]\d*)$/.exec(String(command || ""));
   if (!m) return;
@@ -10,7 +10,7 @@ chrome.commands.onCommand.addListener(async (command) => {
     if (!Array.isArray(s.boards) || !s.boards[n]) return;
     s.activeBoard = n;
     await chrome.storage.local.set({ tabWrider: s });
-    await chrome.tabs.create({});
+    await chrome.tabs.create({ url: chrome.runtime.getURL("newtab.html?board=" + n) });
   } catch (err) {
     console.error("Tab Wrider board shortcut failed", err);
   }
