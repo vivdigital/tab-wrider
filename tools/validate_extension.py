@@ -12,7 +12,7 @@ REQUIRED = [
     "popup.html", "popup.js", "popup.css",
     "icons/icon16.png", "icons/icon32.png", "icons/icon48.png", "icons/icon128.png",
 ]
-ALLOWED_PERMS = {"storage", "clipboardWrite"}
+ALLOWED_PERMS = {"storage", "clipboardWrite", "favicon"}
 
 
 def png_size(path):

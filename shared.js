@@ -13,13 +13,7 @@
     activeBoard: 0,
     services: ["grok", "chatgpt", "claude", "gemini"],
     defaultService: "grok",
-    /* Starter shortcuts for fresh installs only (saved shortcuts are never replaced).
-       Ordered from Similarweb's worldwide top-visited sites, November 2026:
-       YouTube #2, ChatGPT #5, X #6, Wikipedia #11.
-       Six starter chips fit on one desktop row, and an even count pairs up in two
-       columns on phones (seven left wrider.dev alone on its own row).
-       Gmail is Fred's requested everyday shortcut (Similarweb counts it under google.com).
-       wrider.dev is always last. */
+    /* Starter shortcuts for fresh installs only (saved shortcuts are never replaced). */
     links: [
       { name: "YouTube", url: "https://www.youtube.com/" },
       { name: "Gmail", url: "https://mail.google.com/" },
@@ -91,7 +85,7 @@
     const svc = SERVICES[serviceId];
     if (!svc) return null;
     const p = String(prompt || "").trim();
-    if (svc.prefill && p) return { url: svc.prefill + encodeURIComponent(p), clipboard: false, service: svc };
+    if (svc.prefill && p && p.length <= 2000) return { url: svc.prefill + encodeURIComponent(p), clipboard: false, service: svc };
     return { url: svc.home, clipboard: !!p, service: svc };
   }
   function addRecentChat(list, entry, cap = 50) {
@@ -115,6 +109,18 @@
   function searchUrl(q) {
     q = String(q || "").trim();
     if (/^https?:\/\//i.test(q) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) return normalizeUrl(q);
+    /* Local and port-qualified addresses, such as localhost:3000/admin or 192.168.1.5:8080. */
+    const m = /^(localhost|\[[0-9a-f:.]+\]|[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9][a-z0-9_-]*)*)(?::(\d{1,5}))?([/?#]\S*)?$/i.exec(q);
+    if (m) {
+      const host = m[1].toLowerCase(), port = m[2];
+      const isLocal = host === "localhost" || host.endsWith(".localhost") || host.startsWith("[");
+      const isHost = host.includes(".") || host.startsWith("[") || /^[a-z]/.test(host);
+      if ((isLocal || (port !== undefined && isHost)) && !NON_WEB_SCHEMES.has(host) &&
+          (port === undefined || (Number(port) >= 1 && Number(port) <= 65535))) {
+        const url = normalizeUrl(q);
+        if (url) return url;
+      }
+    }
     return "https://www.google.com/search?q=" + encodeURIComponent(q);
   }
   /* Popup -> dashboard deep links. ?dashboard bypasses redirect once (that tab
@@ -155,22 +161,16 @@
     [next[index], next[j]] = [next[j], next[index]];
     return next;
   }
-  /* Favicon straight from the site origin — an <img> load needs no extra
-     permission (unlike chrome://favicon, which needs "favicon"). */
-  function faviconUrl(url) {
-    const list = faviconCandidates(url);
-    return list.length ? list[0] : "";
-  }
-  /* Some sites have no /favicon.ico (wrider.dev ships /favicon.svg) or serve an
-     .ico Chrome cannot decode / blocks cross-site (Keepa, Gmail). Try the common
-     fallbacks in order before showing the letter tile. */
-  function faviconCandidates(url) {
+  /* Use the browser's built-in favicon cache in Chromium. Other browsers, such as
+     Firefox, and icons that fail to load use the letter tile without contacting the site. */
+  function faviconUrl(url, runtime) {
     const u = normalizeUrl(url);
-    if (!u) return [];
+    if (!u || !runtime || typeof runtime.getURL !== "function") return "";
     try {
-      const origin = new URL(u).origin;
-      return ["/favicon.ico", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png"].map(p => origin + p);
-    } catch { return []; }
+      const base = runtime.getURL("/_favicon/");
+      if (!base.startsWith("chrome-extension://")) return "";
+      return runtime.getURL("/_favicon/?pageUrl=" + encodeURIComponent(u) + "&size=64");
+    } catch { return ""; }
   }
   function shortcutLetter(name, url) {
     const src = String(name || "").trim() || (() => { try { return new URL(normalizeUrl(url)).hostname; } catch { return "?"; } })();
@@ -198,11 +198,6 @@
       .map((l, i) => ({ l, i, score: frecencyScore((stats || {})[normalizeUrl(l.url)], now) }))
       .sort((a, b) => b.score - a.score || a.i - b.i)
       .map(x => x.l);
-  }
-  /* Widgets: no alerts -> no dead-space cards; family shrinks to a strip. */
-  function widgetState(alerts) {
-    const hasDeal = Array.isArray(alerts) && alerts.length > 0;
-    return { showDeal: hasDeal, showFamilyCard: hasDeal, showFamilyStrip: !hasDeal };
   }
   /* Coerce stored settings into a safe shape so corrupt/partial storage can never
      blank the new-tab page (e.g. boards stored as a string). */
@@ -254,7 +249,7 @@
     return { boards: clean, invalid: out.filter(b => b.invalid).map(b => b.url) };
   }
 
-  const api = { SERVICES, DEFAULTS, normalizeUrl, isWebUrl, normalizeState, removeBoard, sanitizeBoards, faviconCandidates, activeBoardUrl, decideLaunch, probeOutcome, redirectNavigation, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts, widgetState };
+  const api = { SERVICES, DEFAULTS, normalizeUrl, isWebUrl, normalizeState, removeBoard, sanitizeBoards, activeBoardUrl, decideLaunch, probeOutcome, redirectNavigation, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TabWrider = api;
 })(typeof self !== "undefined" ? self : this);
