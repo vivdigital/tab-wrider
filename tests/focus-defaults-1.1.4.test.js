@@ -75,6 +75,6 @@ test("manifest permissions and current version", () => {
   const m = JSON.parse(read("manifest.json"));
   assert.deepEqual(m.permissions.slice().sort(), ["clipboardWrite", "favicon", "storage"]);
   assert.ok(!m.host_permissions && !m.optional_permissions);
-  assert.equal(m.version, "1.1.6");
-  assert.equal(JSON.parse(read("package.json")).version, "1.1.6");
+  assert.equal(m.version, "1.1.7");
+  assert.equal(JSON.parse(read("package.json")).version, "1.1.7");
 });

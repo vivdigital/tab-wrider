@@ -1,4 +1,6 @@
 # Changelog
+## 1.1.7 — 2026-12-31
+- Added a Report a problem link at the bottom that opens a prefilled GitHub issue for you to review and submit.
 ## 1.1.6 — 2026-12-31
 - Board availability checks now send a single header-only request and wait up to 10 seconds.
 - Shortcut icons use the browser's built-in favicon cache in Chrome and Edge, with letter tiles in Firefox and when an icon is unavailable. Tab Wrider adds the favicon permission for this.
