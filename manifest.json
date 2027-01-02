@@ -7,25 +7,25 @@
   },
   "commands": {
     "board-1": {
-      "description": "Switch to board 1",
+      "description": "Switch to start page 1",
       "suggested_key": {
         "default": "Alt+Shift+1"
       }
     },
     "board-2": {
-      "description": "Switch to board 2",
+      "description": "Switch to start page 2",
       "suggested_key": {
         "default": "Alt+Shift+2"
       }
     },
     "board-3": {
-      "description": "Switch to board 3",
+      "description": "Switch to start page 3",
       "suggested_key": {
         "default": "Alt+Shift+3"
       }
     }
   },
-  "description": "Your page, your boards, your AIs — one new tab, local and free. Redirect to your own homepage or use the built-in dashboard.",
+  "description": "Your page, your start pages, your AIs — one new tab, local and free. Open your own start page or use the built-in dashboard.",
   "icons": {
     "128": "icons/icon128.png",
     "16": "icons/icon16.png",
@@ -39,7 +39,7 @@
     "clipboardWrite",
     "favicon"
   ],
-  "version": "1.1.7",
+  "version": "1.2.0",
   "action": {
     "default_popup": "popup.html",
     "default_title": "Tab Wrider"

@@ -156,5 +156,5 @@ test("prompt is wired into the Tab Wrider dashboard, packaged, and styled to the
   const src = read("review-prompt.js");
   assert.ok(src.includes("Help others find it"));
   assert.ok(!src.includes("A rating helps"));
-  assert.equal(JSON.parse(read("manifest.json")).version, "1.1.7");
+  assert.equal(JSON.parse(read("manifest.json")).version, "1.2.0");
 });

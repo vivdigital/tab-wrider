@@ -22,10 +22,14 @@
       { name: "Wikipedia", url: "https://www.wikipedia.org/" },
       { name: "wrider.dev", url: "https://wrider.dev/" }
     ],
-    /* Redirect mode: navigate with chrome.tabs.update so Chrome keeps the cursor
-       in the address bar (same approach as the classic New Tab Redirect option
-       "Always update tab, not redirect"). Off = page redirect (location.replace). */
-    focusOmniboxOnRedirect: false,
+    /* Start-page mode: navigate with chrome.tabs.update so Chrome keeps the cursor
+       in the address bar. On by default since 1.2.0. Off = page redirect (location.replace). */
+    focusOmniboxOnRedirect: true,
+    /* Set once the user saves Settings in 1.2.0 or later; before that, the stored
+       focusOmniboxOnRedirect value is the old off-by-default value and is ignored. */
+    focusOmniboxChoice120: false,
+    searchEngine: "google",   /* google | bing | duckduckgo | brave | custom */
+    searchEngineCustom: "",   /* custom template containing %s */
     shortcutSort: "manual", /* "manual" | "most-used" (frecency) */
     linkStats: {},          /* normalized URL -> { count, last } local clicks only */
     savedPrompts: [],
@@ -106,7 +110,25 @@
     const q = String(query || "").replace(/^\//, "").toLowerCase();
     return (prompts || []).filter(p => p.name.toLowerCase().startsWith(q));
   }
-  function searchUrl(q) {
+  const SEARCH_ENGINES = {
+    google: { name: "Google", template: "https://www.google.com/search?q=%s" },
+    bing: { name: "Bing", template: "https://www.bing.com/search?q=%s" },
+    duckduckgo: { name: "DuckDuckGo", template: "https://duckduckgo.com/?q=%s" },
+    brave: { name: "Brave", template: "https://search.brave.com/search?q=%s" }
+  };
+  /* Custom template must be an http(s) URL containing %s. Returns "" if unusable. */
+  function customSearchTemplate(t) {
+    t = String(t || "").trim();
+    if (!t.includes("%s")) return "";
+    const probe = normalizeUrl(t.replace(/%s/g, "test"));
+    return probe ? t : "";
+  }
+  function searchTemplate(s) {
+    const eng = s && s.searchEngine;
+    if (eng === "custom") return customSearchTemplate(s.searchEngineCustom) || SEARCH_ENGINES.google.template;
+    return (SEARCH_ENGINES[eng] || SEARCH_ENGINES.google).template;
+  }
+  function searchUrl(q, s) {
     q = String(q || "").trim();
     if (/^https?:\/\//i.test(q) || /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(q)) return normalizeUrl(q);
     /* Local and port-qualified addresses, such as localhost:3000/admin or 192.168.1.5:8080. */
@@ -121,7 +143,38 @@
         if (url) return url;
       }
     }
-    return "https://www.google.com/search?q=" + encodeURIComponent(q);
+    const enc = encodeURIComponent(q);
+    return searchTemplate(s).replace(/%s/g, () => enc);
+  }
+  /* Move a shortcut from one index to another (drag and drop). */
+  function reorderShortcut(links, from, to) {
+    const next = [...(links || [])];
+    if (![from, to].every(n => Number.isInteger(n) && n >= 0 && n < next.length) || from === to) return next;
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    return next;
+  }
+  /* Settings export/import. Export writes only user settings, never usage counters. */
+  const EXPORT_KEYS = ["mode", "boards", "activeBoard", "services", "defaultService", "links", "shortcutSort",
+    "focusOmniboxOnRedirect", "searchEngine", "searchEngineCustom", "savedPrompts"];
+  function exportSettings(s) {
+    const n = normalizeState(s);
+    const out = {};
+    for (const k of EXPORT_KEYS) out[k] = n[k];
+    out.focusOmniboxChoice120 = true;
+    return JSON.stringify({ app: "Tab Wrider", format: 1, settings: out }, null, 2);
+  }
+  /* Returns { ok, state } or { ok: false, error }. Accepts an export file or a bare settings object. */
+  function importSettings(text, current) {
+    let data;
+    try { data = JSON.parse(String(text || "")); } catch { return { ok: false, error: "That file is not valid JSON." }; }
+    if (!data || typeof data !== "object" || Array.isArray(data)) return { ok: false, error: "That file is not a Tab Wrider settings file." };
+    const raw = data.settings && typeof data.settings === "object" ? data.settings : data;
+    if (!("mode" in raw) && !("boards" in raw) && !("links" in raw)) return { ok: false, error: "That file is not a Tab Wrider settings file." };
+    const base = normalizeState(current);
+    const merged = { ...base, ...raw, linkStats: base.linkStats, recentChats: base.recentChats };
+    if (typeof raw.focusOmniboxOnRedirect === "boolean") merged.focusOmniboxChoice120 = true;
+    return { ok: true, state: normalizeState(merged) };
   }
   /* Popup -> dashboard deep links. ?dashboard bypasses redirect once (that tab
      only); ?settings also opens the settings overlay; ?board=N probes board N. */
@@ -205,7 +258,7 @@
     const s = { ...structuredClone(DEFAULTS), ...(raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) };
     s.mode = s.mode === "redirect" ? "redirect" : "dashboard";
     const boards = Array.isArray(s.boards) ? s.boards.filter(b => b && typeof b === "object")
-      .map((b, i) => ({ name: String(b.name ?? "").trim() || "Board " + (i + 1), url: String(b.url ?? "") })) : [];
+      .map((b, i) => ({ name: String(b.name ?? "").trim() || "Start page " + (i + 1), url: String(b.url ?? "") })) : [];
     s.boards = boards.length ? boards : structuredClone(DEFAULTS.boards);
     s.activeBoard = Number.isInteger(s.activeBoard) && s.activeBoard >= 0 && s.activeBoard < s.boards.length ? s.activeBoard : 0;
     const ids = Object.keys(SERVICES);
@@ -216,7 +269,10 @@
     else s.links = s.links.filter(l => l && typeof l === "object").map(l => ({ name: String(l.name ?? ""), url: String(l.url ?? "") }));
     s.linkStats = s.linkStats && typeof s.linkStats === "object" && !Array.isArray(s.linkStats) ? s.linkStats : {};
     if (!["manual", "most-used"].includes(s.shortcutSort)) s.shortcutSort = "manual";
-    s.focusOmniboxOnRedirect = s.focusOmniboxOnRedirect === true;
+    s.focusOmniboxChoice120 = s.focusOmniboxChoice120 === true;
+    s.focusOmniboxOnRedirect = s.focusOmniboxChoice120 ? s.focusOmniboxOnRedirect !== false : true;
+    s.searchEngine = ["google", "bing", "duckduckgo", "brave", "custom"].includes(s.searchEngine) ? s.searchEngine : "google";
+    s.searchEngineCustom = String(s.searchEngineCustom ?? "").trim().slice(0, 500);
     s.savedPrompts = Array.isArray(s.savedPrompts)
       ? s.savedPrompts.filter(p => p && typeof p === "object" && typeof p.name === "string").map(p => ({ name: p.name, template: String(p.template ?? "") })) : [];
     s.recentChats = Array.isArray(s.recentChats)
@@ -241,15 +297,15 @@
       const raw = String((b && b.url) || "").trim();
       const url = raw ? normalizeUrl(raw) : "";
       const name = String((b && b.name) || "").trim();
-      if (raw && !url) { out.push({ name: name || "Board " + (out.length + 1), url: raw, invalid: true }); continue; }
-      out.push({ name: name || "Board " + (out.length + 1), url: url || "" });
+      if (raw && !url) { out.push({ name: name || "Start page " + (out.length + 1), url: raw, invalid: true }); continue; }
+      out.push({ name: name || "Start page " + (out.length + 1), url: url || "" });
     }
-    const kept = out.filter((b, i) => b.url || b.name !== "Board " + (i + 1) || out.length === 1 || i === 0);
+    const kept = out.filter((b, i) => b.url || b.name !== "Start page " + (i + 1) || out.length === 1 || i === 0);
     const clean = (kept.length ? kept : [{ name: "Home", url: "" }]).map(({ invalid, ...b }) => b);
     return { boards: clean, invalid: out.filter(b => b.invalid).map(b => b.url) };
   }
 
-  const api = { SERVICES, DEFAULTS, normalizeUrl, isWebUrl, normalizeState, removeBoard, sanitizeBoards, activeBoardUrl, decideLaunch, probeOutcome, redirectNavigation, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts };
+  const api = { SERVICES, DEFAULTS, SEARCH_ENGINES, customSearchTemplate, searchTemplate, reorderShortcut, exportSettings, importSettings, normalizeUrl, isWebUrl, normalizeState, removeBoard, sanitizeBoards, activeBoardUrl, decideLaunch, probeOutcome, redirectNavigation, buildPromptLaunch, addRecentChat, promptBlanks, fillPrompt, matchSavedPrompts, searchUrl, parseLaunchParams, dashboardPath, toggleRedirectMode, sanitizeShortcuts, moveShortcut, faviconUrl, shortcutLetter, recordShortcutClick, frecencyScore, sortShortcuts };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.TabWrider = api;
 })(typeof self !== "undefined" ? self : this);

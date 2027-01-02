@@ -1,4 +1,15 @@
 # Changelog
+## 1.2.0 — 2027-01-01
+- The "Redirect to board" mode is now "Open my start page", and the "Boards" section is now "Start pages". "Dashboard" is unchanged. Saved settings keep working; your start pages, mode and shortcuts carry over.
+- The focus highlight on selects and inputs is now a 1px softer-crimson ring drawn inside the control, so it no longer spills over the label above.
+- "Put cursor in the address bar" is on by default in start-page mode. A new tab opens your start page with `chrome.tabs.update`, which leaves the cursor in the address bar so you can type a new address right away. Pressing Back from the start page now shows the dashboard instead of bouncing back to the start page. Turn the option off to open the start page with the cursor in the page, as before.
+- Dashboard mode puts the cursor in the "Search or type a URL" box as soon as the tab opens.
+- Choose the search engine for that box: Google, Bing, DuckDuckGo, Brave, or a custom URL with %s.
+- Drag the handle to reorder shortcuts. The up/down buttons still work from the keyboard.
+- Export and import settings as a JSON file.
+- Alt+1 to Alt+9 open the first nine shortcuts on the dashboard.
+- Ctrl/Cmd-click or middle-click opens a shortcut in a background tab.
+- No new permissions.
 ## 1.1.7 — 2026-12-31
 - Added a Report a problem link at the bottom that opens a prefilled GitHub issue for you to review and submit.
 ## 1.1.6 — 2026-12-31
