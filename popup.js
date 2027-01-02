@@ -17,11 +17,11 @@ function render() {
   const board = S.boards[S.activeBoard] || {};
   const boardUrl = TW.activeBoardUrl(S);
   $("status").textContent = S.mode === "redirect"
-    ? "Redirect on → " + (board.name || "board") + (boardUrl ? "" : " (no URL set yet)")
-    : "Dashboard mode · active board: " + (board.name || "—");
+    ? "Start page on → " + (board.name || "start page") + (boardUrl ? "" : " (no URL set yet)")
+    : "Dashboard mode · active start page: " + (board.name || "—");
   $("toggleRedirect").textContent = S.mode === "redirect"
-    ? "Turn redirect off (use dashboard)"
-    : "Turn redirect on (go to board)";
+    ? "Stop opening my start page (use dashboard)"
+    : "Open my start page on new tabs";
 
   const list = $("boardList"); list.innerHTML = "";
   S.boards.forEach((b, i) => {
@@ -30,7 +30,7 @@ function render() {
     btn.className = i === S.activeBoard ? "active" : "";
     btn.disabled = !url;
     const name = document.createElement("span");
-    name.textContent = (i === S.activeBoard ? "● " : "") + "Open " + (b.name || "Board " + (i + 1));
+    name.textContent = (i === S.activeBoard ? "● " : "") + "Open " + (b.name || "Start page " + (i + 1));
     const sub = document.createElement("span");
     sub.className = "sub";
     sub.textContent = url || "No URL set — add one in Settings";

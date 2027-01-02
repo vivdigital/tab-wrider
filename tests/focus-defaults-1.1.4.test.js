@@ -30,19 +30,24 @@ test("1.1.4 saved shortcuts are never replaced by the new defaults", () => {
   assert.deepEqual(TW.normalizeState({ mode: "redirect" }).links.map(l => l.name).at(-1), "wrider.dev");
 });
 
-test("1.1.4 address-bar focus option defaults off and persists as a boolean", () => {
-  assert.equal(TW.DEFAULTS.focusOmniboxOnRedirect, false);
-  assert.equal(TW.normalizeState({}).focusOmniboxOnRedirect, false);
+test("address-bar cursor option defaults on since 1.2.0 and persists as a boolean", () => {
+  assert.equal(TW.DEFAULTS.focusOmniboxOnRedirect, true);
+  assert.equal(TW.normalizeState({}).focusOmniboxOnRedirect, true);
   assert.equal(TW.normalizeState({ focusOmniboxOnRedirect: true }).focusOmniboxOnRedirect, true);
+  /* Before the user saves in 1.2.0, an old stored false was just the old default. */
+  assert.equal(TW.normalizeState({ focusOmniboxOnRedirect: false }).focusOmniboxOnRedirect, true);
+  /* After saving in 1.2.0, turning it off sticks; bad values fall back to on. */
+  assert.equal(TW.normalizeState({ focusOmniboxOnRedirect: false, focusOmniboxChoice120: true }).focusOmniboxOnRedirect, false);
   for (const bad of ["true", 1, "yes", null, {}, []])
-    assert.equal(TW.normalizeState({ focusOmniboxOnRedirect: bad }).focusOmniboxOnRedirect, false, String(bad));
-  assert.equal(TW.redirectNavigation(TW.normalizeState({})), "location-replace");
+    assert.equal(TW.normalizeState({ focusOmniboxOnRedirect: bad, focusOmniboxChoice120: true }).focusOmniboxOnRedirect, true, String(bad));
+  assert.equal(TW.redirectNavigation(TW.normalizeState({})), "tab-update");
   assert.equal(TW.redirectNavigation(TW.normalizeState({ focusOmniboxOnRedirect: true })), "tab-update");
   assert.equal(TW.redirectNavigation(undefined), "location-replace");
   /* Existing users upgrading keep their mode and boards. */
   const up = TW.normalizeState({ mode: "redirect", boards: [{ name: "Home", url: "http://home.example/" }], activeBoard: 0 });
   assert.equal(up.mode, "redirect");
-  assert.equal(up.focusOmniboxOnRedirect, false);
+  assert.equal(up.boards[0].url, "http://home.example/");
+  assert.equal(up.focusOmniboxOnRedirect, true);
 });
 
 test("1.1.4 automatic redirects use the tab-update path only when the option is on", () => {
@@ -64,7 +69,7 @@ test("1.1.4 settings toggle is a pill switch wired to save/load", () => {
   const js = read("newtab.js");
   const css = read("newtab.css");
   assert.match(html, /id="focusOmniboxToggle" role="switch"/);
-  assert.ok(html.includes("Keep focus in the address bar on redirect"));
+  assert.ok(html.includes("Put cursor in the address bar"));
   assert.match(js, /\$\("focusOmniboxToggle"\)\.checked = S\.focusOmniboxOnRedirect === true/);
   assert.match(js, /S\.focusOmniboxOnRedirect = \$\("focusOmniboxToggle"\)\.checked/);
   assert.match(css, /label\.toggleRow input\[type="checkbox"\] \{[^}]*border-radius: 999px;/);
@@ -75,6 +80,6 @@ test("manifest permissions and current version", () => {
   const m = JSON.parse(read("manifest.json"));
   assert.deepEqual(m.permissions.slice().sort(), ["clipboardWrite", "favicon", "storage"]);
   assert.ok(!m.host_permissions && !m.optional_permissions);
-  assert.equal(m.version, "1.1.7");
-  assert.equal(JSON.parse(read("package.json")).version, "1.1.7");
+  assert.equal(m.version, "1.2.0");
+  assert.equal(JSON.parse(read("package.json")).version, "1.2.0");
 });

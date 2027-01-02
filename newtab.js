@@ -20,9 +20,9 @@ function growPrompt() {
 }
 function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; setTimeout(() => t.hidden = true, 3200); }
 
-/* Automatic redirect navigation. With "Keep focus in the address bar" on, ask
+/* Automatic start-page navigation. With "Put cursor in the address bar" on, ask
    Chrome to update this tab (browser-side navigation), which keeps the cursor in
-   the address bar; otherwise redirect inside the page as before. Falls back to
+   the address bar; otherwise redirect inside the page. Falls back to
    the page redirect if the tabs API is unavailable or fails. */
 async function navigateRedirect(url) {
   if (!TW.isWebUrl(url)) return;
@@ -77,6 +77,15 @@ async function boot() {
   countReviewUse();
   S = TW.normalizeState(S);
   const params = TW.parseLaunchParams(location.search);
+  /* chrome.tabs.update leaves the new-tab entry in history, so Back returns here.
+     Show the dashboard instead of bouncing straight back to the start page. */
+  const nav = typeof performance !== "undefined" && performance.getEntriesByType ? performance.getEntriesByType("navigation")[0] : null;
+  const cameBack = !!nav && nav.type === "back_forward";
+  if (cameBack && !params.forceDashboard && S.mode === "redirect") {
+    showDashboard(got);
+    maybeShowReviewPrompt();
+    return;
+  }
   if (params.board !== null && S.boards[params.board]) {
     if (S.activeBoard !== params.board) { S.activeBoard = params.board; await store.save(); }
     const url = TW.activeBoardUrl(S);
@@ -97,7 +106,7 @@ async function boot() {
 function showFallback(url) {
   $("fallback").hidden = false;
   const board = S.boards[S.activeBoard] || {};
-  $("fallbackTitle").textContent = (board.name || "Board") + " unreachable";
+  $("fallbackTitle").textContent = (board.name || "Start page") + " unreachable";
   $("fallbackText").textContent = url + " did not respond. Your server may be down, or the address changed.";
   $("retryBtn").onclick = async () => { if (await probe(url)) location.replace(url); else toast("Still unreachable"); };
   $("openDashBtn").onclick = () => { $("fallback").hidden = true; if ($("dashboard").hidden) showDashboard(lastGot); maybeShowReviewPrompt(); };
@@ -122,7 +131,7 @@ function showDashboard(got) {
   tickClock(); setInterval(tickClock, 20000);
   renderBoards(); renderLinks(); renderServices(); renderRecent();
   growPrompt();
-  $("promptInput").focus();
+  $("searchInput").focus();
 }
 
 function renderBoards() {
@@ -136,7 +145,7 @@ function renderBoards() {
       const url = TW.normalizeUrl(b.url);
       if (url && await probe(url)) location.replace(url);
       else if (url) { $("dashboard").hidden = true; showFallback(url); }
-      else toast("Set this board's URL in Settings");
+      else toast("Set this start page's URL in Settings");
     };
     nav.appendChild(btn);
   });
@@ -161,6 +170,10 @@ function renderLinks() {
     }
     const label = document.createElement("span"); label.textContent = l.name;
     a.append(tile, label);
+    a.addEventListener("auxclick", e => {
+      /* Middle-click opens a background tab natively; just count it. */
+      if (e.button === 1 && TW.isWebUrl(l.url)) { S.linkStats = TW.recordShortcutClick(S.linkStats, l.url); store.save(); }
+    });
     a.onclick = async e => {
       if (!TW.isWebUrl(l.url)) { e.preventDefault(); return; }
       S.linkStats = TW.recordShortcutClick(S.linkStats, l.url);
@@ -243,7 +256,7 @@ $("searchForm").onsubmit = e => {
   e.preventDefault();
   const q = $("searchInput").value.trim();
   if (!q) { $("searchInput").focus(); return; }
-  const target = TW.searchUrl(q);
+  const target = TW.searchUrl(q, S);
   if (TW.isWebUrl(target)) location.href = target;
 };
 /* Keep settings in sync if the toolbar popup changes mode/board while this tab is open. */
@@ -253,6 +266,18 @@ if (chrome.storage.onChanged) chrome.storage.onChanged.addListener((changes, are
   if (!$("dashboard").hidden) { renderBoards(); renderLinks(); renderServices(); renderRecent(); }
 });
 document.addEventListener("keydown", e => {
+  /* Alt+1..Alt+9 open the first nine shortcuts as shown on the dashboard. */
+  const alt = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || "");
+  if (e.altKey && !e.shiftKey && !e.ctrlKey && !e.metaKey && alt && !$("dashboard").hidden && $("settingsOverlay").hidden) {
+    const links = TW.sortShortcuts(TW.sanitizeShortcuts(S.links), S.linkStats, S.shortcutSort);
+    const l = links[Number(alt[1]) - 1];
+    if (l && TW.isWebUrl(l.url)) {
+      e.preventDefault();
+      S.linkStats = TW.recordShortcutClick(S.linkStats, l.url);
+      store.save().finally(() => { location.href = l.url; });
+    }
+    return;
+  }
   /* Use e.code: with Shift held, e.key is "!", "@", "#" on US layouts. Skip while typing in a field. */
   const m = /^(?:Digit|Numpad)([1-3])$/.exec(e.code || "");
   if (e.altKey && e.shiftKey && m && !e.ctrlKey && !e.metaKey) {
@@ -308,13 +333,13 @@ function renderSettings() {
   S.boards.forEach((b, i) => {
     const row = document.createElement("div"); row.className = "boardRow";
     const name = document.createElement("input"); name.value = b.name || ""; name.dataset.k = "name";
-    name.setAttribute("aria-label", "Board name"); name.placeholder = "Board name";
+    name.setAttribute("aria-label", "Start page name"); name.placeholder = "Start page name";
     const url = document.createElement("input"); url.value = b.url || ""; url.dataset.k = "url";
-    url.setAttribute("aria-label", "Board URL"); url.placeholder = "http://homarr.local:7575";
+    url.setAttribute("aria-label", "Start page URL"); url.placeholder = "http://homarr.local:7575";
     name.oninput = () => { S.boards[i].name = name.value; };
     url.oninput = () => { S.boards[i].url = url.value; };
     const rm = document.createElement("button"); rm.type = "button"; rm.textContent = "✕";
-    rm.title = "Remove board"; rm.setAttribute("aria-label", "Remove board " + (b.name || i + 1));
+    rm.title = "Remove start page"; rm.setAttribute("aria-label", "Remove start page " + (b.name || i + 1));
     rm.disabled = S.boards.length <= 1;
     rm.onclick = () => {
       const next = TW.removeBoard(S.boards, S.activeBoard, i);
@@ -328,10 +353,34 @@ function renderSettings() {
     rows.appendChild(row);
   });
   $("shortcutSortSel").value = S.shortcutSort;
+  $("searchEngineSel").value = S.searchEngine;
+  $("searchEngineCustom").value = S.searchEngineCustom;
+  $("searchEngineCustomRow").hidden = S.searchEngine !== "custom";
   $("focusOmniboxToggle").checked = S.focusOmniboxOnRedirect === true;
   const scr = $("shortcutRows"); scr.innerHTML = "";
   S.links.forEach((l, i) => {
     const row = document.createElement("div"); row.className = "shortcutRow";
+    row.dataset.index = String(i);
+    const grip = document.createElement("span"); grip.className = "dragGrip"; grip.textContent = "⠿";
+    grip.title = "Drag to reorder"; grip.setAttribute("aria-hidden", "true");
+    grip.draggable = true;
+    grip.addEventListener("dragstart", e => {
+      dragFrom = i; row.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", String(i)); e.dataTransfer.setDragImage(row, 12, 12); } catch {}
+    });
+    grip.addEventListener("dragend", () => { dragFrom = null; [...scr.children].forEach(r => r.classList.remove("dragging", "dropTarget")); });
+    row.addEventListener("dragover", e => { if (dragFrom === null) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; row.classList.add("dropTarget"); });
+    row.addEventListener("dragleave", () => row.classList.remove("dropTarget"));
+    row.addEventListener("drop", e => {
+      if (dragFrom === null) return;
+      e.preventDefault();
+      const from = dragFrom; dragFrom = null;
+      S.links = TW.reorderShortcut(S.links, from, i);
+      renderSettings();
+      const moved = $("shortcutRows").children[i];
+      if (moved) moved.querySelector(".shortcutName").focus();
+    });
     const name = document.createElement("input"); name.value = l.name || ""; name.placeholder = "Name";
     name.setAttribute("aria-label", "Shortcut name"); name.className = "shortcutName";
     const url = document.createElement("input"); url.value = l.url || ""; url.placeholder = "https://example.com";
@@ -348,7 +397,7 @@ function renderSettings() {
       if (b && !b.disabled) b.focus(); else if (r) r.querySelector(".shortcutName").focus();
       else $("addShortcut").focus();
     };
-    row.append(name, url,
+    row.append(grip, name, url,
       mk("↑", "Move up", () => { S.links = TW.moveShortcut(S.links, i, -1); renderSettings(); refocus(i - 1, 0); }, i === 0),
       mk("↓", "Move down", () => { S.links = TW.moveShortcut(S.links, i, 1); renderSettings(); refocus(i + 1, 1); }, i === S.links.length - 1),
       mk("✕", "Remove shortcut", () => { S.links.splice(i, 1); renderSettings(); refocus(Math.min(i, S.links.length - 1), 2); }));
@@ -377,12 +426,12 @@ $("addShortcut").onclick = () => {
   const last = rows[rows.length - 1];
   if (last) last.querySelector(".shortcutName").focus();
 };
-$("addBoard").onclick = () => { S.boards.push({ name: "Board " + (S.boards.length + 1), url: "" }); renderSettings(); };
+$("addBoard").onclick = () => { S.boards.push({ name: "Start page " + (S.boards.length + 1), url: "" }); renderSettings(); };
 $("saveSettings").onclick = async () => {
   const boardCheck = TW.sanitizeBoards(S.boards);
   if (boardCheck.invalid.length) {
     const err = $("settingsError");
-    err.textContent = "Board URL must be a web address (http:// or https://): " + boardCheck.invalid.join(", ");
+    err.textContent = "Start page URL must be a web address (http:// or https://): " + boardCheck.invalid.join(", ");
     err.hidden = false;
     return;
   }
@@ -390,6 +439,15 @@ $("saveSettings").onclick = async () => {
   S.defaultService = $("defaultServiceSel").value;
   S.shortcutSort = $("shortcutSortSel").value;
   S.focusOmniboxOnRedirect = $("focusOmniboxToggle").checked;
+  S.focusOmniboxChoice120 = true;
+  S.searchEngine = $("searchEngineSel").value;
+  S.searchEngineCustom = $("searchEngineCustom").value.trim();
+  if (S.searchEngine === "custom" && !TW.customSearchTemplate(S.searchEngineCustom)) {
+    const err = $("settingsError");
+    err.textContent = "Custom search URL must be a web address (http:// or https://) containing %s where the search goes.";
+    err.hidden = false;
+    return;
+  }
   S.links = TW.sanitizeShortcuts(S.links);
   const active = S.boards[S.activeBoard];
   S.boards = boardCheck.boards;
@@ -405,3 +463,29 @@ boot().catch(err => {
   console.error("Tab Wrider failed to start", err);
   try { $("fallback").hidden = true; if ($("dashboard").hidden) showDashboard(lastGot); } catch { $("dashboard").hidden = false; }
 });
+
+let dragFrom = null;
+$("searchEngineSel").onchange = () => { $("searchEngineCustomRow").hidden = $("searchEngineSel").value !== "custom"; };
+
+/* Export / import settings as a JSON file. Import replaces the draft; Save keeps it. */
+$("exportSettings").onclick = () => {
+  const blob = new Blob([TW.exportSettings(S)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "tab-wrider-settings.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("importSettings").onclick = () => $("importFile").click();
+$("importFile").onchange = async () => {
+  const file = $("importFile").files && $("importFile").files[0];
+  $("importFile").value = "";
+  if (!file) return;
+  const res = TW.importSettings(await file.text(), S);
+  const err = $("settingsError");
+  if (!res.ok) { err.textContent = res.error; err.hidden = false; return; }
+  S = res.state;
+  err.hidden = true;
+  renderSettings();
+  toast("Settings imported — click Save to keep them");
+};

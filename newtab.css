@@ -195,3 +195,15 @@ label.toggleRow input[type="checkbox"]:checked::before { transform: translateX(1
 }
 
 #dashboard > .wrider-report-footer { margin: 24px 0 16px; }
+
+/* 1.2.0: focus ring sits inside the control (1px, softer crimson) so it never spills onto the label above. */
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible {
+  outline: 1px solid #c2353b; outline-offset: -1px;
+}
+input:focus-visible, textarea:focus-visible, select:focus-visible { border-color: #c2353b; }
+input[type="checkbox"]:focus-visible { outline-offset: 1px; }
+.dragGrip { flex: none; cursor: grab; color: #a3a3a3; font-size: 16px; padding: 4px 2px; user-select: none; line-height: 1; }
+.dragGrip:active { cursor: grabbing; }
+.shortcutRow.dragging { opacity: .5; }
+.shortcutRow.dropTarget { outline: 1px solid #c2353b; outline-offset: 2px; border-radius: 8px; }
+#searchEngineCustomRow input { margin-top: 6px; }

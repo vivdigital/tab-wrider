@@ -1,5 +1,5 @@
 "use strict";
-/* Board switching shortcuts: set active board and open that board. */
+/* Start page switching shortcuts: set active board and open that board. */
 chrome.commands.onCommand.addListener(async (command) => {
   const m = /^board-([1-9]\d*)$/.exec(String(command || ""));
   if (!m) return;
